@@ -4,7 +4,7 @@ import { buildSeo } from "@/lib/seo";
 
 export const metadata = buildSeo({
   title: "Doctor Details",
-  description: "Review doctor credentials, specialties, reviews, fees, and booking details.",
+  description: "Explore doctor overview, credentials, specialties, consultation fees, and appointment schedules.",
   path: "/doctors",
 });
 
