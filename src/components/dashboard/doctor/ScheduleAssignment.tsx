@@ -4,11 +4,12 @@ import { CalendarPlus, Loader2, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import {
   useAssignDoctorSchedulesMutation,
   useGetAvailableSchedulesQuery,
-} from "@/redux/features/doctorDashboard/doctorDashboardApi";
+} from "@/redux/features/doctorSchedule/doctorScheduleApi";
 import { formatSchedule, totalPages } from "./utils";
 
 type ApiErrorPayload = { data?: { message?: string }; error?: string };
@@ -21,12 +22,16 @@ function getErrorMessage(error: unknown) {
 export function ScheduleAssignment() {
   const { toast } = useToast();
   const [page, setPage] = useState(1);
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const { data, isFetching, isError, refetch } = useGetAvailableSchedulesQuery({
     page,
     limit: 12,
     sortBy: "startDate",
     sortOrder: "asc",
+    startDate: startDate || undefined,
+    endDate: endDate || undefined,
   });
   const [assignSchedules, { isLoading }] = useAssignDoctorSchedulesMutation();
   const schedules = data?.data ?? [];
@@ -70,14 +75,32 @@ export function ScheduleAssignment() {
   return (
     <div className="space-y-5">
       <Card>
-        <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <CardContent className="grid gap-4 p-5 lg:grid-cols-[1fr_auto] lg:items-end">
           <div>
             <p className="font-semibold text-slate-950">Available schedule slots</p>
             <p className="mt-1 text-sm text-slate-500">
               Select multiple slots and assign them to your doctor calendar.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid gap-2 sm:grid-cols-[160px_160px_auto_auto]">
+            <Input
+              type="date"
+              value={startDate}
+              onChange={(event) => {
+                setStartDate(event.target.value);
+                setPage(1);
+                setSelected([]);
+              }}
+            />
+            <Input
+              type="date"
+              value={endDate}
+              onChange={(event) => {
+                setEndDate(event.target.value);
+                setPage(1);
+                setSelected([]);
+              }}
+            />
             <Button type="button" variant="outline" onClick={() => refetch()}>
               <RefreshCw className="h-4 w-4" />
               Refresh

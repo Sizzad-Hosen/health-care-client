@@ -4,16 +4,21 @@ import { FileText, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { useGetPrescriptionsQuery } from "@/redux/features/adminDashboard/adminDashboardApi";
+import { Input } from "@/components/ui/input";
+import { useGetPrescriptionsQuery } from "@/redux/features/prescription/prescriptionApi";
 import { formatDateTime, totalPages } from "./utils";
 
 export function PrescriptionsManagement() {
   const [page, setPage] = useState(1);
+  const [doctorEmail, setDoctorEmail] = useState("");
+  const [patientEmail, setPatientEmail] = useState("");
   const { data, isFetching, isError, refetch } = useGetPrescriptionsQuery({
     page,
     limit: 10,
     sortBy: "createdAt",
     sortOrder: "desc",
+    doctorEmail: doctorEmail || undefined,
+    patientEmail: patientEmail || undefined,
   });
   const prescriptions = data?.data ?? [];
   const pages = totalPages(data?.meta?.total, data?.meta?.limit ?? 10);
@@ -21,10 +26,30 @@ export function PrescriptionsManagement() {
   return (
     <div className="space-y-5">
       <div className="flex justify-end">
-        <Button type="button" variant="outline" onClick={() => refetch()}>
-          <RefreshCw className="h-4 w-4" />
-          Refresh
-        </Button>
+        <div className="grid w-full gap-3 md:grid-cols-[1fr_1fr_auto]">
+          <Input
+            type="email"
+            placeholder="Filter by doctor email"
+            value={doctorEmail}
+            onChange={(event) => {
+              setDoctorEmail(event.target.value);
+              setPage(1);
+            }}
+          />
+          <Input
+            type="email"
+            placeholder="Filter by patient email"
+            value={patientEmail}
+            onChange={(event) => {
+              setPatientEmail(event.target.value);
+              setPage(1);
+            }}
+          />
+          <Button type="button" variant="outline" onClick={() => refetch()}>
+            <RefreshCw className="h-4 w-4" />
+            Refresh
+          </Button>
+        </div>
       </div>
       {isFetching ? (
         <div className="grid gap-4 md:grid-cols-2">

@@ -108,7 +108,11 @@ export function DoctorAppointments() {
   return (
     <>
       <div className="grid gap-4">
-        {appointments.map((appointment) => (
+        {appointments.map((appointment) => {
+          const canCreatePrescription =
+            appointment.status === "COMPLETED" && appointment.paymentStatus === "PAID";
+
+          return (
           <Card key={appointment.id}>
             <CardContent className="p-5">
               <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
@@ -155,11 +159,20 @@ export function DoctorAppointments() {
                   ))}
                 </select>
                 {isUpdating ? <Loader2 className="h-4 w-4 animate-spin text-slate-500" /> : null}
-                <PrescriptionForm appointmentId={appointment.id} />
+                <PrescriptionForm
+                  appointmentId={appointment.id}
+                  disabled={!canCreatePrescription}
+                />
+                {!canCreatePrescription ? (
+                  <span className="text-xs text-slate-500">
+                    Prescription requires a paid completed appointment.
+                  </span>
+                ) : null}
               </div>
             </CardContent>
           </Card>
-        ))}
+          );
+        })}
       </div>
 
       <div className="mt-6 flex items-center justify-between gap-3">

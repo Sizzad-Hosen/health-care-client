@@ -10,10 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
-import {
-  useCreateAppointmentMutation,
-  useGetAvailableDoctorSchedulesQuery,
-} from "@/redux/features/appointment/appointmentApi";
+import { useCreateAppointmentMutation } from "@/redux/features/appointment/appointmentApi";
+import { useGetDoctorSchedulesQuery } from "@/redux/features/doctorSchedule/doctorScheduleApi";
 import { RootState } from "@/redux/store";
 import { DoctorSchedule } from "@/types/appointment";
 
@@ -81,7 +79,7 @@ export function DoctorScheduleBooking({
   );
   const [selectedScheduleId, setSelectedScheduleId] = useState("");
   const canLoadSchedules = isInitialized && isAuthenticated && user?.role === "patient";
-  const { data, isError, isFetching, refetch } = useGetAvailableDoctorSchedulesQuery(
+  const { data, isError, isFetching, refetch } = useGetDoctorSchedulesQuery(
     canLoadSchedules
       ? {
           doctorId,

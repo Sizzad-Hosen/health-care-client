@@ -11,8 +11,8 @@ import {
   useDeleteScheduleMutation,
   useGetSchedulesQuery,
   useUpdateScheduleMutation,
-} from "@/redux/features/adminDashboard/adminDashboardApi";
-import { AdminSchedule, CreateScheduleRequest } from "@/types/admin-dashboard";
+} from "@/redux/features/schedule/scheduleApi";
+import { CreateScheduleRequest, ScheduleSlot } from "@/types/schedule";
 import { confirmAction, formatSchedule, totalPages } from "./utils";
 
 type ApiErrorPayload = { data?: { message?: string }; error?: string };
@@ -46,7 +46,7 @@ function timeInputValue(value: string) {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-function scheduleToForm(schedule: AdminSchedule): CreateScheduleRequest {
+function scheduleToForm(schedule: ScheduleSlot): CreateScheduleRequest {
   return {
     startDate: dateInputValue(schedule.startDate),
     endDate: dateInputValue(schedule.endDate),
@@ -64,7 +64,7 @@ export function SchedulesManagement() {
     startTime: "09:00",
     endTime: "17:00",
   });
-  const [editing, setEditing] = useState<AdminSchedule | null>(null);
+  const [editing, setEditing] = useState<ScheduleSlot | null>(null);
   const [editForm, setEditForm] = useState<CreateScheduleRequest>({
     startDate: "",
     endDate: "",
@@ -88,7 +88,7 @@ export function SchedulesManagement() {
     }
   };
 
-  const openEdit = (schedule: AdminSchedule) => {
+  const openEdit = (schedule: ScheduleSlot) => {
     setEditing(schedule);
     setEditForm(scheduleToForm(schedule));
   };

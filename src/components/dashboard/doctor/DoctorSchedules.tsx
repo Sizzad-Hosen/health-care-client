@@ -8,7 +8,7 @@ import { useToast } from "@/components/ui/toast";
 import {
   useDeleteDoctorScheduleMutation,
   useGetMyDoctorSchedulesQuery,
-} from "@/redux/features/doctorDashboard/doctorDashboardApi";
+} from "@/redux/features/doctorSchedule/doctorScheduleApi";
 import { formatSchedule, totalPages } from "./utils";
 
 type ApiErrorPayload = { data?: { message?: string }; error?: string };

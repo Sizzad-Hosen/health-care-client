@@ -4,10 +4,11 @@ import { FormEvent, useState } from "react";
 import { FilePlus2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
-import { useCreatePrescriptionMutation } from "@/redux/features/doctorDashboard/doctorDashboardApi";
+import { useCreatePrescriptionMutation } from "@/redux/features/prescription/prescriptionApi";
 
 type PrescriptionFormProps = {
   appointmentId: string;
+  disabled?: boolean;
 };
 
 type ApiErrorPayload = { data?: { message?: string }; error?: string };
@@ -17,7 +18,7 @@ function getErrorMessage(error: unknown) {
   return apiError.data?.message ?? apiError.error ?? "Unable to create prescription.";
 }
 
-export function PrescriptionForm({ appointmentId }: PrescriptionFormProps) {
+export function PrescriptionForm({ appointmentId, disabled = false }: PrescriptionFormProps) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [instructions, setInstructions] = useState("");
@@ -49,7 +50,13 @@ export function PrescriptionForm({ appointmentId }: PrescriptionFormProps) {
 
   if (!open) {
     return (
-      <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)}>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+      >
         <FilePlus2 className="h-4 w-4" />
         Prescription
       </Button>

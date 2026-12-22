@@ -4,7 +4,8 @@ import { FileText, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { useGetMyPrescriptionsQuery } from "@/redux/features/patientDashboard/patientDashboardApi";
+import { useGetMyPrescriptionsQuery } from "@/redux/features/prescription/prescriptionApi";
+import { formatAppointmentSchedule } from "@/components/dashboard/patient/utils";
 import { formatDateTime, totalPages } from "./utils";
 
 export function PatientPrescriptions() {
@@ -81,6 +82,11 @@ export function PatientPrescriptions() {
                   <p className="mt-1 text-sm text-slate-500">
                     Created {formatDateTime(prescription.createdAt)}
                   </p>
+                  {prescription.appointment ? (
+                    <p className="mt-1 text-sm text-slate-500">
+                      Appointment {formatAppointmentSchedule(prescription.appointment)}
+                    </p>
+                  ) : null}
                 </div>
               </div>
               <p className="mt-4 rounded-md bg-slate-50 p-4 text-sm leading-6 text-slate-700">
