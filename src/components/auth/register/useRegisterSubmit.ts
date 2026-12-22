@@ -10,6 +10,7 @@ import {
 } from "@/redux/features/auth/authApi";
 import { setCredentials } from "@/redux/features/auth/authSlice";
 import { AppDispatch } from "@/redux/store";
+import { RegisterRequest } from "@/types/auth";
 import { getRegistrationErrorMessage } from "./registrationErrors";
 
 type UseRegisterSubmitOptions = {
@@ -30,21 +31,30 @@ export function useRegisterSubmit({ onError }: UseRegisterSubmitOptions) {
 
   const submitRegistration = async (values: RegisterFormValues) => {
     try {
-      if (values.role === "doctor") {
-        await createDoctor(values).unwrap();
+      const payload: RegisterRequest = {
+        ...values,
+        name: values.name.trim(),
+        email: values.email.trim(),
+        contactNumber: values.contactNumber.trim(),
+        address: values.address.trim(),
+        gender: values.gender ? values.gender : undefined,
+      };
+
+      if (payload.role === "doctor") {
+        await createDoctor(payload).unwrap();
       } else {
-        await createPatient(values).unwrap();
+        await createPatient(payload).unwrap();
       }
 
       const result = await login({
-        email: values.email,
-        password: values.password,
+        email: payload.email,
+        password: payload.password,
       }).unwrap();
 
       dispatch(setCredentials(result));
       toast({
         title: "Account created",
-        description: `Welcome to your ${result.user.role} dashboard.`,
+        description: `Welcome to your ${result.user.role} dashboard, ${result.user.name}.`,
         variant: "success",
       });
       router.replace(roleDashboardPath[result.user.role]);

@@ -64,25 +64,42 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
           <div>
             <p className="font-semibold">Explore</p>
             <div className="mt-3 grid gap-2 text-sm text-slate-300">
-              <Link href="/doctors">Doctors</Link>
-              <Link href="/specialties">Specialties</Link>
-              <Link href="/#blogs">Blogs</Link>
-              <Link href="/about">About</Link>
+              <Link href="/doctors" className="transition-colors hover:text-emerald-300">Doctors</Link>
+              <Link href="/specialties" className="transition-colors hover:text-emerald-300">Specialties</Link>
+              <Link href="/#blogs" className="transition-colors hover:text-emerald-300">Blogs</Link>
+              <Link href="/about" className="transition-colors hover:text-emerald-300">About</Link>
             </div>
           </div>
           <div>
             <p className="font-semibold">Care</p>
             <div className="mt-3 grid gap-2 text-sm text-slate-300">
-              <Link href="/appointment">Book appointment</Link>
-              <Link href="/#reviews">Reviews</Link>
-              <Link href="/contact">Support</Link>
+              <Link href="/appointment" className="transition-colors hover:text-emerald-300">Book appointment</Link>
+              <Link href="/#reviews" className="transition-colors hover:text-emerald-300">Reviews</Link>
+              <Link href="/contact" className="transition-colors hover:text-emerald-300">Support</Link>
             </div>
           </div>
           <div>
             <p className="font-semibold">Legal</p>
             <div className="mt-3 grid gap-2 text-sm text-slate-300">
-              <Link href="/privacy-policy">Privacy Policy</Link>
-              <Link href="/terms-and-conditions">Terms & Conditions</Link>
+              <Link href="/terms-and-conditions" className="transition-colors hover:text-emerald-300">Terms &amp; Conditions</Link>
+              <Link href="/privacy-policy" className="transition-colors hover:text-emerald-300">Privacy Policy</Link>
+              <Link href="/privacy-settings" className="transition-colors hover:text-emerald-300">Privacy Settings</Link>
+            </div>
+          </div>
+        </div>
+        <div className="border-t border-white/10">
+          <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-5 text-xs text-slate-400 sm:flex-row sm:px-6 lg:px-8">
+            <p>&copy; {new Date().getFullYear()} CareFlow Health. All rights reserved.</p>
+            <div className="flex flex-wrap items-center gap-4">
+              <Link href="/terms-and-conditions" className="transition-colors hover:text-emerald-300">
+                Terms &amp; Conditions
+              </Link>
+              <Link href="/privacy-policy" className="transition-colors hover:text-emerald-300">
+                Privacy Policy
+              </Link>
+              <Link href="/privacy-settings" className="transition-colors hover:text-emerald-300">
+                Privacy Settings
+              </Link>
             </div>
           </div>
         </div>
