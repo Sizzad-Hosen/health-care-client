@@ -6,15 +6,17 @@ type MotionSectionProps = {
   children: React.ReactNode;
   className?: string;
   delay?: number;
+  id?: string;
 };
 
-export function MotionSection({ children, className, delay = 0 }: MotionSectionProps) {
+export function MotionSection({ children, className, delay = 0, id }: MotionSectionProps) {
   return (
     <motion.section
+      id={id}
       className={className}
       initial={{ opacity: 0, y: 18 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-80px" }}
+      viewport={{ once: true, amount: 0.05 }}
       transition={{ duration: 0.55, ease: "easeOut", delay }}
     >
       {children}

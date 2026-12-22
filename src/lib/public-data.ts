@@ -27,9 +27,6 @@ export const publicNavItems = [
   { href: "/", label: "Home" },
   { href: "/doctors", label: "Doctors" },
   { href: "/specialties", label: "Specialties" },
-  { href: "/appointment", label: "Book" },
-  { href: "/reviews", label: "Reviews" },
-  { href: "/blogs", label: "Blogs" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ];

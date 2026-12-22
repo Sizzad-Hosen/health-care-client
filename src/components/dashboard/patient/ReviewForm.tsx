@@ -85,7 +85,7 @@ export function ReviewForm({ appointmentId, existingReview }: ReviewFormProps) {
 
   if (existingReview) {
     return (
-      <div className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800">
+      <div className="mt-3 flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
         <CheckCircle2 className="h-4 w-4" />
         Reviewed
       </div>
@@ -94,7 +94,7 @@ export function ReviewForm({ appointmentId, existingReview }: ReviewFormProps) {
 
   if (!open) {
     return (
-      <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
+      <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => setOpen(true)}>
         <Star className="h-4 w-4" />
         Review
       </Button>
@@ -102,13 +102,13 @@ export function ReviewForm({ appointmentId, existingReview }: ReviewFormProps) {
   }
 
   return (
-    <form className="mt-4 rounded-md border border-slate-200 p-4" onSubmit={onSubmit}>
+    <form className="mt-4 rounded-md border border-slate-200 p-4 dark:border-slate-700" onSubmit={onSubmit}>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-medium text-slate-700">Rating</span>
+        <span className="text-sm font-medium text-slate-700 dark:text-slate-200">Rating</span>
         <RatingStars value={rating} onChange={setRating} size="md" />
       </div>
       <textarea
-        className="mt-3 w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500"
+        className="mt-3 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-950 outline-none focus:ring-2 focus:ring-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
         rows={3}
         placeholder="Write a short review (optional)"
         value={comment}

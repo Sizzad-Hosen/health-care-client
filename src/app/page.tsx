@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, CreditCard, ShieldCheck } from "lucide-react";
+import { ArrowRight, CheckCircle2, CreditCard, ShieldCheck, Star } from "lucide-react";
 import { AiCarePanel } from "@/components/public/AiCarePanel";
 import { FeaturedDoctors } from "@/components/public/FeaturedDoctors";
 import { HeroDoctorSearch } from "@/components/public/HeroDoctorSearch";
+import { HomeBlogs } from "@/components/public/HomeBlogs";
 import { MotionDiv, MotionSection } from "@/components/public/Motion";
 import { PatientReviews } from "@/components/public/PatientReviews";
 import { PublicShell } from "@/components/public/PublicShell";
@@ -123,16 +124,54 @@ export default function HomePage() {
           </div>
         </MotionSection>
 
-        <MotionSection className="bg-slate-950 py-14 text-white">
-          <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:px-8">
-            <div>
-              <p className="text-sm font-semibold text-emerald-300">Patient voice</p>
-              <h2 className="mt-2 text-3xl font-semibold">Trusted care experiences</h2>
-              <p className="mt-4 text-slate-300">
-                Real reviews help patients evaluate communication, wait time, and follow-up confidence.
+        <MotionSection
+          id="reviews"
+          className="relative scroll-mt-20 overflow-hidden bg-slate-950 py-16 text-white"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 left-1/2 h-72 w-[38rem] -translate-x-1/2 rounded-full bg-emerald-500/15 blur-3xl"
+          />
+          <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div className="max-w-2xl">
+                <p className="text-sm font-semibold text-emerald-300">Patient voice</p>
+                <h2 className="mt-2 text-3xl font-semibold sm:text-4xl">
+                  Trusted care experiences
+                </h2>
+                <p className="mt-3 text-slate-300">
+                  Real reviews help patients evaluate communication, wait time, and follow-up confidence.
+                </p>
+              </div>
+              <div className="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-4 py-2 text-sm text-emerald-200">
+                <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+                <span className="font-semibold text-white">4.9/5</span>
+                <span className="text-slate-300">average patient rating</span>
+              </div>
+            </div>
+            <div className="mt-8">
+              <PatientReviews />
+            </div>
+          </div>
+        </MotionSection>
+
+        <MotionSection
+          id="blogs"
+          className="scroll-mt-20 bg-slate-50 py-16 dark:bg-slate-900/60"
+        >
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mb-10 max-w-2xl">
+              <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                Health blog
+              </p>
+              <h2 className="mt-2 text-3xl font-semibold text-slate-950 dark:text-white sm:text-4xl">
+                Practical care guides for patients
+              </h2>
+              <p className="mt-3 text-slate-600 dark:text-slate-300">
+                Read healthcare guides on telemedicine, specialists, prevention, and patient preparation.
               </p>
             </div>
-            <PatientReviews />
+            <HomeBlogs />
           </div>
         </MotionSection>
       </main>

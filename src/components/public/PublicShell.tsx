@@ -66,7 +66,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
             <div className="mt-3 grid gap-2 text-sm text-slate-300">
               <Link href="/doctors">Doctors</Link>
               <Link href="/specialties">Specialties</Link>
-              <Link href="/blogs">Blogs</Link>
+              <Link href="/#blogs">Blogs</Link>
               <Link href="/about">About</Link>
             </div>
           </div>
@@ -74,7 +74,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
             <p className="font-semibold">Care</p>
             <div className="mt-3 grid gap-2 text-sm text-slate-300">
               <Link href="/appointment">Book appointment</Link>
-              <Link href="/reviews">Reviews</Link>
+              <Link href="/#reviews">Reviews</Link>
               <Link href="/contact">Support</Link>
             </div>
           </div>
