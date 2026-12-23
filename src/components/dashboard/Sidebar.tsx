@@ -6,6 +6,7 @@ import {
   Activity,
   CalendarDays,
   CheckSquare,
+  CreditCard,
   FileText,
   HeartPulse,
   Home,
@@ -32,6 +33,11 @@ const patientItems = [
     href: "/dashboard/patient/prescriptions",
     label: "Prescriptions",
     icon: FileText,
+  },
+  {
+    href: "/dashboard/patient/payments",
+    label: "Payment History",
+    icon: CreditCard,
   },
 ];
 

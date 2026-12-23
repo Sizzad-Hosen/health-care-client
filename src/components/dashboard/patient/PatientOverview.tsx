@@ -8,9 +8,11 @@ import {
   CreditCard,
   FileText,
   MessageSquare,
+  Receipt,
   RefreshCw,
   Search,
   UserCog,
+  Wallet,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -23,9 +25,14 @@ import {
   formatDateTime,
   statusClass,
 } from "@/components/dashboard/patient/utils";
+import {
+  formatBdt,
+  resolvePaymentMethod,
+} from "@/components/dashboard/patient/PatientPayments";
 import { getUserInitials } from "@/lib/auth";
 import {
   useGetMyAppointmentsQuery,
+  useGetMyPaymentsQuery,
   useGetPatientMetaQuery,
 } from "@/redux/features/patientDashboard/patientDashboardApi";
 import { useGetMyPrescriptionsQuery } from "@/redux/features/prescription/prescriptionApi";
@@ -40,10 +47,15 @@ export function PatientOverview() {
   } = useGetMyAppointmentsQuery({ page: 1, limit: 6 });
   const { data: prescriptionsData, isLoading: prescriptionsLoading } =
     useGetMyPrescriptionsQuery({ page: 1, limit: 10 });
+  const { data: paymentsData, isLoading: paymentsLoading } =
+    useGetMyPaymentsQuery({ page: 1, limit: 5 });
 
   const meta = data?.data;
   const recentAppointments = appointmentsData?.data ?? [];
   const recentPrescriptions = prescriptionsData?.data ?? [];
+  const recentPayments = paymentsData?.data ?? [];
+  const totalPaidAmount = paymentsData?.meta?.totalPaidAmount ?? 0;
+  const paidPaymentCount = paymentsData?.meta?.paidCount ?? 0;
 
   const appointmentCount = Math.max(
     meta?.appointmentCount ?? 0,
@@ -91,7 +103,7 @@ export function PatientOverview() {
   return (
     <div className="space-y-6">
       {/* KPI Metrics */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title="Appointments"
           value={String(appointmentCount)}
@@ -112,6 +124,13 @@ export function PatientOverview() {
           helper="Shared consultation feedback"
           icon={MessageSquare}
           tone="violet"
+        />
+        <StatCard
+          title="Total Paid"
+          value={formatBdt(totalPaidAmount)}
+          helper={`${paidPaymentCount} verified payment${paidPaymentCount === 1 ? "" : "s"}`}
+          icon={Wallet}
+          tone="amber"
         />
       </div>
 
@@ -307,6 +326,80 @@ export function PatientOverview() {
           </Card>
         </div>
       </div>
+
+      {/* Patient Payment History Under Each Doctor */}
+      <Card className="rounded-2xl border-slate-200/90 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <CardHeader className="flex flex-row items-center justify-between gap-4 pb-4">
+          <div>
+            <CardTitle className="text-lg font-semibold text-slate-950 dark:text-white">
+              Payment history &amp; methods
+            </CardTitle>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              Consultation fees paid under each doctor along with SSLCommerz payment method and transaction ID
+            </p>
+          </div>
+          <Button asChild variant="outline" size="sm" className="rounded-xl">
+            <Link href="/dashboard/patient/payments">
+              All payments
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {paymentsLoading ? (
+            <div className="space-y-3">
+              {Array.from({ length: 3 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="h-16 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800"
+                />
+              ))}
+            </div>
+          ) : recentPayments.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+              No payment records yet. Payments will appear here once you book an appointment.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {recentPayments.map((payment) => {
+                const doctor = payment.appointment?.doctor;
+                const methodLabel = resolvePaymentMethod(payment);
+                return (
+                  <div
+                    key={payment.id}
+                    className="flex flex-col justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-4 sm:flex-row sm:items-center dark:border-slate-800 dark:bg-slate-800/40"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-slate-950 dark:text-white">
+                        {doctor?.name ?? "Doctor unavailable"}
+                      </p>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                        <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-300">
+                          <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
+                          {methodLabel}
+                        </span>
+                        <span className="inline-flex items-center gap-1 font-mono text-[11px]">
+                          <Receipt className="h-3 w-3" aria-hidden="true" />
+                          {payment.transactionId}
+                        </span>
+                        <span>{formatDateTime(payment.createdAt)}</span>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2.5 sm:shrink-0">
+                      <span className="text-base font-bold text-slate-950 dark:text-white">
+                        {formatBdt(payment.amount)}
+                      </span>
+                      <Badge className={statusClass(payment.status)}>
+                        {payment.status}
+                      </Badge>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -17,9 +17,61 @@ export type PaginatedResult<T> = {
   meta?: ApiMeta;
 };
 
+export type PatientPaymentGatewayData = {
+  provider?: string;
+  card_type?: string;
+  card_brand?: string;
+  card_issuer?: string;
+  bank_tran_id?: string;
+  currency?: string;
+  tran_date?: string;
+  val_id?: string;
+  status?: string;
+  [key: string]: unknown;
+};
+
+export type PatientPaymentDetails = {
+  provider?: string;
+  cardType?: string | null;
+  cardBrand?: string | null;
+  cardIssuer?: string | null;
+  bankTranId?: string | null;
+  currency?: string;
+  tranDate?: string | null;
+};
+
+export type PatientPayment = {
+  id: string;
+  appointmentId: string;
+  amount: number;
+  transactionId: string;
+  status: "PAID" | "UNPAID";
+  paymentGatewayData?: PatientPaymentGatewayData | null;
+  paymentMethod?: string;
+  paymentDetails?: PatientPaymentDetails;
+  createdAt?: string;
+  updatedAt?: string;
+  appointment?: Appointment & {
+    doctor?: Doctor;
+    schedule?: Schedule;
+  };
+};
+
+export type PatientPaymentMeta = ApiMeta & {
+  totalPaidAmount?: number;
+  paidCount?: number;
+  unpaidCount?: number;
+};
+
+export type PatientPaymentsResult = {
+  data: PatientPayment[];
+  meta?: PatientPaymentMeta;
+};
+
 export type PatientAppointment = Appointment & {
   doctor?: Doctor;
   schedule?: Schedule;
+  payment?: PatientPayment | null;
   review?: {
     id: string;
     rating: number;

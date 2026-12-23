@@ -120,6 +120,10 @@ export function PublicAppointmentFlow() {
         description: "Continue to payment to complete your appointment.",
         variant: "success",
       });
+      if (response.data?.paymentUrl) {
+        window.location.assign(response.data.paymentUrl);
+        return;
+      }
       router.push(response.data?.id ? `/payment/${response.data.id}` : "/dashboard/patient");
     } catch (error) {
       toast({

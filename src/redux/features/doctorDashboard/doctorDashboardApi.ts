@@ -25,7 +25,7 @@ type BackendDetailPayload<T> = {
   message?: string;
 };
 
-const apiV1 = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
+const apiV1 = "/api/backend/api/v1";
 
 function toSearchParams(query: DoctorQuery = {}) {
   const params = new URLSearchParams();

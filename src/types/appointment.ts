@@ -29,6 +29,8 @@ export type Appointment = {
   updatedAt?: string;
   doctor?: Doctor;
   schedule?: Schedule;
+  paymentUrl?: string | null;
+  transactionId?: string;
 };
 
 export type CreateAppointmentRequest = {

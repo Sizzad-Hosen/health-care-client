@@ -16,6 +16,7 @@ import {
 import { useGetReviewsQuery } from "@/redux/features/review/reviewApi";
 import { RootState } from "@/redux/store";
 import { formatAppointmentSchedule, statusClass, totalPages } from "./utils";
+import { formatBdt, resolvePaymentMethod } from "./PatientPayments";
 import { ReviewForm } from "./ReviewForm";
 
 type ApiErrorPayload = {
@@ -134,24 +135,51 @@ export function PatientAppointments() {
       <div className="grid gap-4">
         {appointments.map((appointment) => {
           const canReview = appointment.status === "COMPLETED";
-          const isUnpaid = appointment.paymentStatus === "UNPAID";
+          const isUnpaid =
+            appointment.paymentStatus === "UNPAID" &&
+            appointment.status !== "CANCELED";
           const existingReview =
             appointment.review ?? reviewedAppointments.get(appointment.id) ?? null;
+          const paymentMethod = appointment.payment
+            ? resolvePaymentMethod(appointment.payment)
+            : null;
+          const feeAmount =
+            appointment.payment?.amount ?? appointment.doctor?.appointmentFee;
 
           return (
             <Card key={appointment.id}>
               <CardContent className="p-5">
                 <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
                   <div>
-                    <p className="font-semibold text-slate-950">
+                    <p className="font-semibold text-slate-950 dark:text-white">
                       {appointment.doctor?.name ?? "Doctor unavailable"}
                     </p>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                       {appointment.doctor?.designation ?? "Healthcare specialist"}
                     </p>
-                    <p className="mt-3 text-sm text-slate-600">
+                    <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
                       {formatAppointmentSchedule(appointment)}
                     </p>
+                    {appointment.payment || feeAmount ? (
+                      <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                        {feeAmount ? (
+                          <span className="font-semibold text-slate-900 dark:text-white">
+                            Fee: {formatBdt(feeAmount)}
+                          </span>
+                        ) : null}
+                        {paymentMethod ? (
+                          <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-300">
+                            <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
+                            {paymentMethod}
+                          </span>
+                        ) : null}
+                        {appointment.payment?.transactionId ? (
+                          <span className="font-mono text-[11px]">
+                            Txn: {appointment.payment.transactionId}
+                          </span>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </div>
                   <div className="flex flex-wrap gap-2 lg:justify-end">
                     <Badge className={statusClass(appointment.status)}>

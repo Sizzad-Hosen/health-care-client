@@ -197,6 +197,12 @@ export function DoctorScheduleBooking({
       });
 
       void refetchDoctor();
+
+      // Redirect straight to the SSLCommerz gateway to pay the doctor's fee
+      if (response.data?.paymentUrl) {
+        window.location.assign(response.data.paymentUrl);
+        return;
+      }
       router.push(appointmentId ? `/payment/${appointmentId}` : "/dashboard/patient/appointments");
     } catch (error) {
       toast({

@@ -8,7 +8,9 @@ import {
 } from "@/types/appointment";
 import { ApiListResponse, ApiResponse } from "@/types/api";
 
-const backendProxyBase =process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
+// Must go through the Next.js proxy: access/refresh tokens live in httpOnly cookies on the
+// frontend origin, and only the proxy (/api/backend) can attach them as `Authorization: Bearer`.
+const backendProxyBase = "/api/backend/api/v1";
 
 function toSearchParams(filters: DoctorScheduleFilters) {
   const params = new URLSearchParams();

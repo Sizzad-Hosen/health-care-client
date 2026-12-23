@@ -4,6 +4,9 @@ import {
   PatientAppointment,
   PatientInitPaymentResponse,
   PatientMeta,
+  PatientPayment,
+  PatientPaymentMeta,
+  PatientPaymentsResult,
   PatientQuery,
   PaginatedResult,
   Prescription,
@@ -24,7 +27,7 @@ type BackendDetailPayload<T> = {
   success?: boolean;
 };
 
-const apiV1 = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
+const apiV1 = "/api/backend/api/v1";
 
 function toSearchParams(query: PatientQuery = {}) {
   const params = new URLSearchParams();
@@ -84,7 +87,7 @@ function createProfileFormData(body: UpdateProfileRequest) {
 export const patientDashboardApi = createApi({
   reducerPath: "patientDashboardApi",
   baseQuery: fetchBaseQuery({ baseUrl: "" }),
-  tagTypes: ["Meta", "Profile", "Appointments", "Prescriptions", "Reviews"],
+  tagTypes: ["Meta", "Profile", "Appointments", "Prescriptions", "Reviews", "Payments"],
   endpoints: (builder) => ({
     getPatientMeta: builder.query<ApiResponse<PatientMeta>, void>({
       query: () => `${apiV1}/meta`,
@@ -126,6 +129,27 @@ export const patientDashboardApi = createApi({
         normalizeList(response),
       providesTags: ["Prescriptions"],
     }),
+    getMyPayments: builder.query<PatientPaymentsResult, PatientQuery | void>({
+      query: (query) => {
+        const params = toSearchParams(query ?? { page: 1, limit: 10 });
+        return `${apiV1}/payments/my-payments${params ? `?${params}` : ""}`;
+      },
+      transformResponse: (
+        response: BackendListPayload<PatientPayment> & { meta?: PatientPaymentMeta },
+      ): PatientPaymentsResult => {
+        if (Array.isArray(response.data)) {
+          return {
+            data: response.data,
+            meta: response.meta,
+          };
+        }
+        return {
+          data: response.data?.data ?? [],
+          meta: (response.data?.meta as PatientPaymentMeta) ?? response.meta,
+        };
+      },
+      providesTags: ["Payments"],
+    }),
     initPayment: builder.mutation<
       ApiResponse<PatientInitPaymentResponse>,
       string
@@ -134,13 +158,14 @@ export const patientDashboardApi = createApi({
         url: `${apiV1}/payments/init-payment/${appointmentId}`,
         method: "POST",
       }),
-      invalidatesTags: ["Appointments", "Meta"],
+      invalidatesTags: ["Appointments", "Payments", "Meta"],
     }),
   }),
 });
 
 export const {
   useGetMyAppointmentsQuery,
+  useGetMyPaymentsQuery,
   useGetMyPrescriptionsQuery,
   useGetPatientMetaQuery,
   useGetPatientProfileQuery,
