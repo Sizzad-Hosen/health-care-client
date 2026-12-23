@@ -156,7 +156,7 @@ export function PublicAppointmentFlow() {
             Patients must be signed in before reserving a doctor schedule.
           </p>
           <Button asChild className="mt-5">
-            <Link href="/login">Login as patient</Link>
+            <Link href="/login?redirect=%2Fappointment">Login as patient</Link>
           </Button>
         </CardContent>
       </Card>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, Loader2, Lock, LogIn, Mail, ShieldCheck } from "lucide-react";
+import { AlertCircle, CalendarCheck, Loader2, Lock, LogIn, Mail, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { FieldErrors, useForm } from "react-hook-form";
 import { useDispatch } from "react-redux";
@@ -20,7 +20,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { useToast } from "@/components/ui/toast";
-import { roleDashboardPath } from "@/lib/auth";
+import { buildAuthHref, resolvePostAuthPath } from "@/lib/auth";
 import { getApiErrorMessage } from "@/lib/errors";
 import { LoginFormValues, loginSchema } from "@/lib/validations/auth.schema";
 import { useLoginMutation } from "@/redux/features/auth/authApi";
@@ -32,7 +32,7 @@ function getFirstValidationError(errors: FieldErrors<LoginFormValues>) {
   return firstError?.message ?? "Please check your email and password.";
 }
 
-export function LoginForm() {
+export function LoginForm({ redirectTo }: { redirectTo?: string | null }) {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const { toast } = useToast();
@@ -61,7 +61,7 @@ export function LoginForm() {
         description: `Welcome back, ${result.user.name}.`,
         variant: "success",
       });
-      router.replace(roleDashboardPath[result.user.role]);
+      router.replace(resolvePostAuthPath(result.user.role, redirectTo));
     } catch (submitError) {
       const message = getApiErrorMessage(
         submitError,
@@ -93,6 +93,15 @@ export function LoginForm() {
   return (
     <Card className="rounded-2xl border-slate-200/90 bg-white shadow-xl shadow-slate-950/5 dark:border-slate-800 dark:bg-slate-900">
       <CardContent className="p-6 sm:p-7">
+        {redirectTo ? (
+          <div className="mb-5 flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 p-3.5 text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-100">
+            <CalendarCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <p className="text-xs leading-5">
+              Please sign in to continue. You&apos;ll be returned to your previous page right
+              after signing in. New here? Create a patient account below.
+            </p>
+          </div>
+        ) : null}
         <Form
           onSubmit={form.handleSubmit(onSubmit, onInvalid)}
           aria-label="Sign in form"
@@ -193,7 +202,7 @@ export function LoginForm() {
           New to CareFlow?{" "}
           <Link
             className="font-semibold text-emerald-700 transition-colors hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
-            href="/register"
+            href={buildAuthHref("/register", redirectTo)}
           >
             Create an account
           </Link>

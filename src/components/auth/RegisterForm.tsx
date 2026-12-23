@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertCircle, ArrowLeft, Loader2, Stethoscope, UserPlus, UserRound } from "lucide-react";
+import { AlertCircle, ArrowLeft, CalendarCheck, Loader2, Stethoscope, UserPlus, UserRound } from "lucide-react";
 import { useState } from "react";
 import { FieldErrors, useForm } from "react-hook-form";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Form } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
+import { buildAuthHref } from "@/lib/auth";
 import {
   RegisterFormValues,
   registerSchema,
@@ -43,10 +44,13 @@ function getFirstValidationError(errors: FieldErrors<RegisterFormValues>) {
   return firstError?.message ?? "Please complete all required fields correctly.";
 }
 
-export function RegisterForm() {
+export function RegisterForm({ redirectTo }: { redirectTo?: string | null }) {
   const { toast } = useToast();
   const [error, setError] = useState<string | null>(null);
-  const [selectedRole, setSelectedRole] = useState<RegisterRole | null>(null);
+  // When the visitor arrives from a booking flow, start directly with the patient form.
+  const [selectedRole, setSelectedRole] = useState<RegisterRole | null>(
+    redirectTo ? "patient" : null,
+  );
   const form = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     mode: "onTouched",
@@ -54,6 +58,7 @@ export function RegisterForm() {
   });
   const { isLoading, submitRegistration } = useRegisterSubmit({
     onError: setError,
+    redirectTo,
   });
 
   const chooseRole = (role: RegisterRole) => {
@@ -113,6 +118,16 @@ export function RegisterForm() {
             </Button>
           ) : null}
         </div>
+
+        {redirectTo ? (
+          <div className="mb-5 flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 p-3.5 text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-100">
+            <CalendarCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <p className="text-xs leading-5">
+              Your booking is saved. After creating your account you&apos;ll return to the
+              doctor&apos;s page to confirm your selected appointment.
+            </p>
+          </div>
+        ) : null}
 
         <AnimatePresence mode="wait">
           {!selectedRole ? (
@@ -226,7 +241,7 @@ export function RegisterForm() {
           Already have an account?{" "}
           <Link
             className="font-semibold text-emerald-700 transition-colors hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
-            href="/login"
+            href={buildAuthHref("/login", redirectTo)}
           >
             Sign in
           </Link>

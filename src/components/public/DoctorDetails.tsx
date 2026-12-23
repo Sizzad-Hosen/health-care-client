@@ -57,7 +57,13 @@ function buildDoctorDescription(doctor: Doctor, specialtyNames: string[]) {
   return `${doctor.name} is a ${doctor.designation ?? "qualified medical specialist"} with ${experienceText} specializing in ${specialtyText}. ${qualificationText}${workplaceText}${doctor.name} focuses on accurate diagnosis, evidence-based treatment plans, and clear patient communication from first consultation through follow-up care.`;
 }
 
-export function DoctorDetails({ id }: { id: string }) {
+export function DoctorDetails({
+  id,
+  initialScheduleId,
+}: {
+  id: string;
+  initialScheduleId?: string | null;
+}) {
   const { data, isLoading, isError } = useGetDoctorByIdQuery(id);
   const doctor = data?.data;
 
@@ -343,7 +349,11 @@ export function DoctorDetails({ id }: { id: string }) {
         </section>
 
         <aside className="space-y-4 lg:sticky lg:top-24">
-          <DoctorScheduleBooking doctorId={doctor.id} doctorName={doctor.name} />
+          <DoctorScheduleBooking
+            doctorId={doctor.id}
+            doctorName={doctor.name}
+            initialScheduleId={initialScheduleId}
+          />
         </aside>
       </div>
     </div>

@@ -39,6 +39,19 @@ export type Doctor = {
     specialties?: Specialty;
     specialtiesId?: string;
   }>;
+  doctorSchedules?: PublicDoctorSchedule[];
+};
+
+export type PublicDoctorSchedule = {
+  doctorId?: string;
+  scheduleId: string;
+  isBooked: boolean;
+  appointmentId?: string | null;
+  schedule?: {
+    id?: string;
+    startDate: string;
+    endDate: string;
+  };
 };
 
 export type Review = {

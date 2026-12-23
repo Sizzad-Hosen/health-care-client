@@ -1,6 +1,7 @@
 import { AuthPageGuard } from "@/components/auth/AuthPageGuard";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { RegisterForm } from "@/components/auth/RegisterForm";
+import { getSafeRedirectPath } from "@/lib/auth";
 import { buildSeo } from "@/lib/seo";
 
 export const metadata = buildSeo({
@@ -10,15 +11,28 @@ export const metadata = buildSeo({
   path: "/register",
 });
 
-export default function RegisterPage() {
+export default async function RegisterPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const redirectTo = getSafeRedirectPath(
+    typeof params.redirect === "string" ? params.redirect : null,
+  );
+
   return (
-    <AuthPageGuard>
+    <AuthPageGuard redirectTo={redirectTo}>
       <AuthShell
         eyebrow="Get started"
         title="Create your CareFlow account"
-        description="Select whether you are joining as a patient or a licensed doctor to set up your workspace."
+        description={
+          redirectTo
+            ? "Create a patient account to continue your booking. You'll be returned to your selected doctor right after."
+            : "Select whether you are joining as a patient or a licensed doctor to set up your workspace."
+        }
       >
-        <RegisterForm />
+        <RegisterForm redirectTo={redirectTo} />
       </AuthShell>
     </AuthPageGuard>
   );

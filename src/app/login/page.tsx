@@ -1,6 +1,7 @@
 import { AuthPageGuard } from "@/components/auth/AuthPageGuard";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { LoginForm } from "@/components/auth/LoginForm";
+import { getSafeRedirectPath } from "@/lib/auth";
 import { buildSeo } from "@/lib/seo";
 
 export const metadata = buildSeo({
@@ -10,15 +11,28 @@ export const metadata = buildSeo({
   path: "/login",
 });
 
-export default function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const redirectTo = getSafeRedirectPath(
+    typeof params.redirect === "string" ? params.redirect : null,
+  );
+
   return (
-    <AuthPageGuard>
+    <AuthPageGuard redirectTo={redirectTo}>
       <AuthShell
         eyebrow="Welcome back"
         title="Sign in to CareFlow"
-        description="Enter your registered email and password to access your role-based healthcare workspace."
+        description={
+          redirectTo
+            ? "Sign in to continue where you left off. You'll be returned to your previous page right after."
+            : "Enter your registered email and password to access your role-based healthcare workspace."
+        }
       >
-        <LoginForm />
+        <LoginForm redirectTo={redirectTo} />
       </AuthShell>
     </AuthPageGuard>
   );

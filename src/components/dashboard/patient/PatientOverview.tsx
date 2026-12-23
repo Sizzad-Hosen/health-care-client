@@ -1,113 +1,312 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarCheck, FileText, MessageSquare, RefreshCw } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarCheck,
+  Clock,
+  CreditCard,
+  FileText,
+  MessageSquare,
+  RefreshCw,
+  Search,
+  UserCog,
+} from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatCard } from "@/components/dashboard/StatCard";
-import { useGetPatientMetaQuery } from "@/redux/features/patientDashboard/patientDashboardApi";
-
-const icons = [CalendarCheck, FileText, MessageSquare];
+import { StatusDistribution } from "@/components/dashboard/StatusDistribution";
+import {
+  formatAppointmentSchedule,
+  formatDateTime,
+  statusClass,
+} from "@/components/dashboard/patient/utils";
+import { getUserInitials } from "@/lib/auth";
+import {
+  useGetMyAppointmentsQuery,
+  useGetPatientMetaQuery,
+} from "@/redux/features/patientDashboard/patientDashboardApi";
+import { useGetMyPrescriptionsQuery } from "@/redux/features/prescription/prescriptionApi";
 
 export function PatientOverview() {
-  const { data, isLoading, isError, refetch } = useGetPatientMetaQuery();
+  const { data, isLoading } = useGetPatientMetaQuery();
+  const {
+    data: appointmentsData,
+    isLoading: appointmentsLoading,
+    isError: appointmentsError,
+    refetch: refetchAppointments,
+  } = useGetMyAppointmentsQuery({ page: 1, limit: 6 });
+  const { data: prescriptionsData, isLoading: prescriptionsLoading } =
+    useGetMyPrescriptionsQuery({ page: 1, limit: 10 });
+
   const meta = data?.data;
-  const metrics = [
-    {
-      title: "Appointments",
-      value: String(meta?.appointmentCount ?? 0),
-      helper: "Loaded from /api/v1/meta",
-    },
-    {
-      title: "Prescriptions",
-      value: String(meta?.prescriptionCount ?? 0),
-      helper: "Active prescription history",
-    },
-    {
-      title: "Reviews",
-      value: String(meta?.reviewCount ?? 0),
-      helper: "Completed feedback",
-    },
-  ];
+  const recentAppointments = appointmentsData?.data ?? [];
+  const recentPrescriptions = prescriptionsData?.data ?? [];
 
-  if (isLoading) {
+  const appointmentCount = Math.max(
+    meta?.appointmentCount ?? 0,
+    appointmentsData?.meta?.total ?? recentAppointments.length,
+  );
+  const prescriptionCount = Math.max(
+    meta?.prescriptionCount ?? 0,
+    prescriptionsData?.meta?.total ?? recentPrescriptions.length,
+  );
+  const reviewCount = Math.max(
+    meta?.reviewCount ?? 0,
+    recentAppointments.filter((appointment) => Boolean(appointment.review)).length,
+  );
+
+  const statusDistribution =
+    meta?.formattedAppointmentStatusDistribution?.length
+      ? meta.formattedAppointmentStatusDistribution
+      : Object.entries(
+          recentAppointments.reduce<Record<string, number>>((acc, item) => {
+            const key = item.status ?? "SCHEDULED";
+            acc[key] = (acc[key] ?? 0) + 1;
+            return acc;
+          }, {}),
+        ).map(([status, count]) => ({ status, count }));
+
+  if (isLoading && appointmentsLoading) {
     return (
-      <div className="grid gap-4 md:grid-cols-3">
-        {Array.from({ length: 3 }).map((_, index) => (
-          <Card key={index}>
-            <CardContent className="p-5">
-              <div className="h-4 w-28 animate-pulse rounded bg-slate-200" />
-              <div className="mt-4 h-8 w-20 animate-pulse rounded bg-slate-200" />
-              <div className="mt-5 h-3 w-40 animate-pulse rounded bg-slate-100" />
-            </CardContent>
-          </Card>
-        ))}
+      <div className="space-y-6">
+        <div className="grid gap-4 md:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <div
+              key={index}
+              className="h-36 animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+            />
+          ))}
+        </div>
+        <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+          <div className="h-72 animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" />
+          <div className="h-72 animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" />
+        </div>
       </div>
-    );
-  }
-
-  if (isError) {
-    return (
-      <Card className="border-red-200 bg-red-50">
-        <CardContent className="flex flex-col gap-4 p-6 text-red-900 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="font-semibold">Could not load patient overview</p>
-            <p className="mt-1 text-sm">Please retry after checking your session.</p>
-          </div>
-          <Button type="button" variant="outline" onClick={() => refetch()}>
-            <RefreshCw className="h-4 w-4" />
-            Retry
-          </Button>
-        </CardContent>
-      </Card>
     );
   }
 
   return (
-    <>
+    <div className="space-y-6">
+      {/* KPI Metrics */}
       <div className="grid gap-4 md:grid-cols-3">
-        {metrics.map((metric, index) => (
-          <StatCard
-            key={metric.title}
-            title={metric.title}
-            value={metric.value}
-            helper={metric.helper}
-            icon={icons[index] ?? CalendarCheck}
-          />
-        ))}
+        <StatCard
+          title="Appointments"
+          value={String(appointmentCount)}
+          helper="Total scheduled & completed visits"
+          icon={CalendarCheck}
+          tone="emerald"
+        />
+        <StatCard
+          title="Prescriptions"
+          value={String(prescriptionCount)}
+          helper="Issued digital prescriptions"
+          icon={FileText}
+          tone="sky"
+        />
+        <StatCard
+          title="Reviews"
+          value={String(reviewCount)}
+          helper="Shared consultation feedback"
+          icon={MessageSquare}
+          tone="violet"
+        />
       </div>
 
-      <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>Appointment status</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {meta?.formattedAppointmentStatusDistribution?.length ? (
-            <div className="grid gap-3 md:grid-cols-3">
-              {meta.formattedAppointmentStatusDistribution.map((item) => (
-                <div key={item.status} className="rounded-md bg-slate-50 p-4">
-                  <p className="text-sm text-slate-500">{item.status}</p>
-                  <p className="mt-1 text-2xl font-semibold text-slate-950">
-                    {item.count}
-                  </p>
+      {/* Main Content Grid */}
+      <div className="grid gap-6 lg:grid-cols-[1.25fr_0.75fr]">
+        {/* Recent Appointments */}
+        <Card className="rounded-2xl border-slate-200/90 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <CardHeader className="flex flex-row items-center justify-between gap-4 pb-4">
+            <div>
+              <CardTitle className="text-lg font-semibold text-slate-950 dark:text-white">
+                My appointments
+              </CardTitle>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                Your doctor bookings, schedule times, and payment status
+              </p>
+            </div>
+            <Button asChild variant="outline" size="sm" className="rounded-xl">
+              <Link href="/dashboard/patient/appointments">
+                View all
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </Button>
+          </CardHeader>
+          <CardContent>
+            {appointmentsLoading ? (
+              <div className="space-y-3">
+                {Array.from({ length: 3 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="h-16 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800"
+                  />
+                ))}
+              </div>
+            ) : appointmentsError ? (
+              <div className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                <p>Unable to load appointments right now.</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-3 rounded-xl"
+                  onClick={() => refetchAppointments()}
+                >
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  Retry
+                </Button>
+              </div>
+            ) : recentAppointments.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center dark:border-slate-700">
+                <p className="font-semibold text-slate-950 dark:text-white">
+                  No appointments yet
+                </p>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                  Find a verified specialist and reserve your first visit.
+                </p>
+                <Button
+                  asChild
+                  size="sm"
+                  className="mt-4 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700"
+                >
+                  <Link href="/doctors">
+                    <Search className="h-4 w-4" aria-hidden="true" />
+                    Browse doctors
+                  </Link>
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {recentAppointments.map((appointment) => (
+                  <div
+                    key={appointment.id}
+                    className="flex flex-col justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-4 transition-colors hover:border-emerald-200 sm:flex-row sm:items-center dark:border-slate-800 dark:bg-slate-800/40 dark:hover:border-emerald-800"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <Avatar className="h-10 w-10 shrink-0">
+                        {appointment.doctor?.profilePhoto ? (
+                          <AvatarImage
+                            src={appointment.doctor.profilePhoto}
+                            alt={appointment.doctor.name}
+                          />
+                        ) : null}
+                        <AvatarFallback className="bg-emerald-100 text-xs font-semibold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                          {getUserInitials(appointment.doctor?.name ?? "DR")}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-slate-950 dark:text-white">
+                          {appointment.doctor?.name ?? "Doctor unavailable"}
+                        </p>
+                        <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                          <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          {formatAppointmentSchedule(appointment)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge className={statusClass(appointment.status)}>
+                        {appointment.status ?? "SCHEDULED"}
+                      </Badge>
+                      <Badge className={statusClass(appointment.paymentStatus)}>
+                        {appointment.paymentStatus ?? "UNPAID"}
+                      </Badge>
+                      {appointment.paymentStatus === "UNPAID" &&
+                      appointment.status !== "CANCELED" ? (
+                        <Button
+                          asChild
+                          size="sm"
+                          className="h-7 rounded-lg bg-emerald-600 px-2.5 text-xs text-white hover:bg-emerald-700"
+                        >
+                          <Link href={`/payment/${appointment.id}`}>
+                            <CreditCard className="h-3 w-3" aria-hidden="true" />
+                            Pay
+                          </Link>
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Status Distribution & Quick Actions */}
+        <div className="space-y-6">
+          <Card className="rounded-2xl border-slate-200/90 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg font-semibold text-slate-950 dark:text-white">
+                Appointment breakdown
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <StatusDistribution items={statusDistribution} />
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-2xl border-slate-200/90 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
+              <CardTitle className="text-lg font-semibold text-slate-950 dark:text-white">
+                Recent prescriptions
+              </CardTitle>
+              <Link
+                href="/dashboard/patient/prescriptions"
+                className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+              >
+                See all
+              </Link>
+            </CardHeader>
+            <CardContent>
+              {prescriptionsLoading ? (
+                <div className="h-24 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />
+              ) : recentPrescriptions.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                  No prescriptions issued yet.
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {recentPrescriptions.map((item) => (
+                    <div
+                      key={item.id}
+                      className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/40"
+                    >
+                      <p className="text-sm font-semibold text-slate-950 dark:text-white">
+                        {item.doctor?.name ?? "Physician"}
+                      </p>
+                      <p className="mt-1 line-clamp-2 text-xs text-slate-600 dark:text-slate-300">
+                        {item.instructions}
+                      </p>
+                      <p className="mt-1.5 text-[11px] text-slate-400">
+                        {formatDateTime(item.createdAt)}
+                      </p>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          ) : (
-            <div className="rounded-md border border-dashed border-slate-300 p-6 text-sm text-slate-500">
-              No appointment status data yet.
-            </div>
-          )}
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Button asChild>
-              <Link href="/dashboard/patient/appointments">My appointments</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/dashboard/patient/prescriptions">My prescriptions</Link>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    </>
+              )}
+
+              <div className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+                <Button asChild variant="outline" size="sm" className="rounded-xl">
+                  <Link href="/doctors">
+                    <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                    Book visit
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" size="sm" className="rounded-xl">
+                  <Link href="/dashboard/profile">
+                    <UserCog className="h-3.5 w-3.5" aria-hidden="true" />
+                    Edit profile
+                  </Link>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
   );
 }

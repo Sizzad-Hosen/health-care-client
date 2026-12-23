@@ -78,28 +78,28 @@ export function DoctorAppointments() {
     );
   }
 
-  if (isError) {
+  if (isError || appointments.length === 0) {
     return (
-      <Card className="border-red-200 bg-red-50">
-        <CardContent className="flex flex-col gap-4 p-6 text-red-900 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="font-semibold">Could not load appointments</p>
-            <p className="mt-1 text-sm">Please retry after checking your session.</p>
-          </div>
-          <Button type="button" variant="outline" onClick={() => refetch()}>
-            <RefreshCw className="h-4 w-4" />
-            Retry
-          </Button>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (appointments.length === 0) {
-    return (
-      <Card>
-        <CardContent className="p-8 text-center text-sm text-slate-500">
-          No appointments found yet.
+      <Card className="rounded-2xl border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <CardContent className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+          <p className="font-semibold text-slate-950 dark:text-white">
+            No appointments found yet
+          </p>
+          <p className="mt-1">
+            Patient bookings for your assigned schedules will appear here.
+          </p>
+          {isError ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mt-4 rounded-xl"
+              onClick={() => refetch()}
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              Refresh
+            </Button>
+          ) : null}
         </CardContent>
       </Card>
     );

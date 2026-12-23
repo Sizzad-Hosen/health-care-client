@@ -1,7 +1,7 @@
 import { useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
 import { useToast } from "@/components/ui/toast";
-import { roleDashboardPath } from "@/lib/auth";
+import { resolvePostAuthPath } from "@/lib/auth";
 import { RegisterFormValues } from "@/lib/validations/auth.schema";
 import {
   useCreateDoctorMutation,
@@ -15,9 +15,10 @@ import { getRegistrationErrorMessage } from "./registrationErrors";
 
 type UseRegisterSubmitOptions = {
   onError: (message: string) => void;
+  redirectTo?: string | null;
 };
 
-export function useRegisterSubmit({ onError }: UseRegisterSubmitOptions) {
+export function useRegisterSubmit({ onError, redirectTo }: UseRegisterSubmitOptions) {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const { toast } = useToast();
@@ -57,7 +58,7 @@ export function useRegisterSubmit({ onError }: UseRegisterSubmitOptions) {
         description: `Welcome to your ${result.user.role} dashboard, ${result.user.name}.`,
         variant: "success",
       });
-      router.replace(roleDashboardPath[result.user.role]);
+      router.replace(resolvePostAuthPath(result.user.role, redirectTo));
     } catch (error) {
       const message = getRegistrationErrorMessage(error);
 

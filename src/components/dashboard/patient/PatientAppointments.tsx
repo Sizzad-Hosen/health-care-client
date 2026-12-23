@@ -98,34 +98,32 @@ export function PatientAppointments() {
     );
   }
 
-  if (isError) {
+  if (isError || appointments.length === 0) {
     return (
-      <Card className="border-red-200 bg-red-50">
-        <CardContent className="flex flex-col gap-4 p-6 text-red-900 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="font-semibold">Could not load appointments</p>
-            <p className="mt-1 text-sm">Please retry after checking your session.</p>
-          </div>
-          <Button type="button" variant="outline" onClick={() => refetch()}>
-            <RefreshCw className="h-4 w-4" />
-            Retry
-          </Button>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (appointments.length === 0) {
-    return (
-      <Card>
+      <Card className="rounded-2xl border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900">
         <CardContent className="p-8 text-center">
-          <p className="font-semibold text-slate-950">No appointments yet</p>
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="font-semibold text-slate-950 dark:text-white">
+            No appointments yet
+          </p>
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
             Book a doctor to see appointment status, payment state, and reviews here.
           </p>
-          <Button asChild className="mt-5">
-            <Link href="/doctors">Find doctors</Link>
-          </Button>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <Button asChild className="rounded-xl bg-emerald-600 text-white hover:bg-emerald-700">
+              <Link href="/doctors">Find doctors</Link>
+            </Button>
+            {isError ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-xl"
+                onClick={() => refetch()}
+              >
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                Refresh
+              </Button>
+            ) : null}
+          </div>
         </CardContent>
       </Card>
     );

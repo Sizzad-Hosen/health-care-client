@@ -137,19 +137,38 @@ export async function authenticatedBackendRequest<T>(
   path: string,
   options: RequestInit = {},
 ) {
-  const token = await getAccessToken();
+  let token = await getAccessToken();
 
   if (!token) {
-    throw new BackendApiError("Unauthorized", 401);
+    token = await refreshAccessToken();
   }
 
   const headers = new Headers(options.headers);
   headers.set("Authorization", `Bearer ${token}`);
 
-  return backendRequest<T>(path, {
-    ...options,
-    headers,
-  });
+  try {
+    return await backendRequest<T>(path, {
+      ...options,
+      headers,
+    });
+  } catch (error) {
+    if (
+      error instanceof BackendApiError &&
+      error.status === 401 &&
+      !(options.body instanceof FormData)
+    ) {
+      const nextToken = await refreshAccessToken();
+      const retryHeaders = new Headers(options.headers);
+      retryHeaders.set("Authorization", `Bearer ${nextToken}`);
+
+      return backendRequest<T>(path, {
+        ...options,
+        headers: retryHeaders,
+      });
+    }
+
+    throw error;
+  }
 }
 
 export async function refreshAccessToken() {

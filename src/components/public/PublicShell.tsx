@@ -1,14 +1,13 @@
 import Link from "next/link";
-import { Activity, ArrowRight, Menu } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Activity } from "lucide-react";
 import { publicNavItems } from "@/lib/public-data";
-import { DarkModeToggle } from "./DarkModeToggle";
+import { PublicHeaderActions } from "./PublicHeaderActions";
 
 export function PublicShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-white text-slate-950 dark:bg-slate-950 dark:text-slate-50">
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+        <div className="relative mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
           <Link href="/" className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-md bg-emerald-600 text-white">
               <Activity className="h-5 w-5" />
@@ -27,21 +26,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
             ))}
           </nav>
 
-          <div className="flex items-center gap-2">
-            <DarkModeToggle />
-            <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
-              <Link href="/login">Login</Link>
-            </Button>
-            <Button asChild size="sm">
-              <Link href="/register">
-                Join
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
-            <Button type="button" variant="ghost" size="icon" className="lg:hidden" aria-label="Open menu">
-              <Menu className="h-4 w-4" />
-            </Button>
-          </div>
+          <PublicHeaderActions />
         </div>
       </header>
 
