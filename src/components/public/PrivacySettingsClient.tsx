@@ -275,7 +275,10 @@ export function PrivacySettingsClient() {
                 Consent &amp; Cookie Controls
               </h2>
             </div>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <p
+              suppressHydrationWarning
+              className="mt-1 text-sm text-slate-500 dark:text-slate-400"
+            >
               {formattedSavedAt
                 ? `Last saved on ${formattedSavedAt}.`
                 : "Using default healthcare privacy settings. Customize below and save."}

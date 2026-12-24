@@ -74,7 +74,9 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
         </div>
         <div className="border-t border-white/10">
           <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-5 text-xs text-slate-400 sm:flex-row sm:px-6 lg:px-8">
-            <p>&copy; {new Date().getFullYear()} CareFlow Health. All rights reserved.</p>
+            <p suppressHydrationWarning>
+              &copy; {new Date().getFullYear()} CareFlow Health. All rights reserved.
+            </p>
             <div className="flex flex-wrap items-center gap-4">
               <Link href="/terms-and-conditions" className="transition-colors hover:text-emerald-300">
                 Terms &amp; Conditions

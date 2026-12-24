@@ -12,7 +12,7 @@ import {
   LockKeyhole,
   ShieldAlert,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { useSelector } from "react-redux";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -69,6 +69,11 @@ function formatSchedule(schedule?: SlotItem["schedule"]) {
   };
 }
 
+const CLIENT_MOUNT_TIME = typeof window !== "undefined" ? Date.now() : 0;
+const subscribeNoop = () => () => {};
+const getClientNowSnapshot = () => CLIENT_MOUNT_TIME;
+const getServerNowSnapshot = () => 0;
+
 export function DoctorScheduleBooking({
   doctorId,
   doctorName,
@@ -80,7 +85,11 @@ export function DoctorScheduleBooking({
     (state: RootState) => state.auth,
   );
   const [selectedScheduleId, setSelectedScheduleId] = useState(initialScheduleId ?? "");
-  const [now] = useState(() => Date.now());
+  const now = useSyncExternalStore(
+    subscribeNoop,
+    getClientNowSnapshot,
+    getServerNowSnapshot,
+  );
 
   const isPatient = isInitialized && isAuthenticated && user?.role === "patient";
   const isOtherRole = isInitialized && isAuthenticated && Boolean(user) && user?.role !== "patient";
@@ -123,7 +132,7 @@ export function DoctorScheduleBooking({
     return source
       .filter((item) => !item.isBooked)
       .filter((item) => {
-        if (!item.schedule) return true;
+        if (!item.schedule || now === 0) return true;
         const start = new Date(item.schedule.startDate).getTime();
         return Number.isNaN(start) || start > now;
       })

@@ -119,7 +119,7 @@ export function AuthShell({
           </motion.div>
 
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-slate-400">
-            <p>&copy; {new Date().getFullYear()} CareFlow Health</p>
+            <p suppressHydrationWarning>&copy; {new Date().getFullYear()} CareFlow Health</p>
             <div className="flex items-center gap-4">
               <Link
                 href="/terms-and-conditions"
