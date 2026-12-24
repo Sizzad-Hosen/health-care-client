@@ -136,7 +136,7 @@ export function PatientAppointments() {
         {appointments.map((appointment) => {
           const canReview = appointment.status === "COMPLETED";
           const isUnpaid =
-            appointment.paymentStatus === "UNPAID" &&
+            appointment.paymentStatus === "PENDING" &&
             appointment.status !== "CANCELED";
           const existingReview =
             appointment.review ?? reviewedAppointments.get(appointment.id) ?? null;

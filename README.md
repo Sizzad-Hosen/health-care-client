@@ -1,60 +1,73 @@
-# CareFlow — Health Care Client
+# CareFlow — Health Care Client (Next.js 16 Frontend)
 
-A production-ready Next.js 16 App Router healthcare platform with email/password + Google OAuth 2.0 authentication, HTTP-only JWT cookie session management, server-side Proxy & BFF role-based access control (RBAC), Redux Toolkit + RTK Query data layer, and dedicated workspaces for **Patient**, **Doctor**, **Admin**, and **Super Admin** users.
+A production-ready Next.js 16 App Router healthcare platform with email/password + Google OAuth 2.0 authentication, `httpOnly` JWT cookie session management, server-side Proxy & BFF role-based access control (RBAC), SSLCommerz sandbox checkout, Redux Toolkit + RTK Query data layer, and dedicated dashboards for **Patient**, **Doctor**, and **Admin** users.
+
+---
+
+## Live Links & Repositories
+
+| Resource | URL |
+| --- | --- |
+| **Frontend App (Local / Live)** | `http://localhost:3000` *(update with deployed Vercel URL)* |
+| **Backend API (Local / Live)** | `http://localhost:5000` *(update with deployed Render/Railway URL)* |
+| **Frontend Repository** | https://github.com/Sizzad-Hosen/health-care-client |
+| **Backend Repository** | https://github.com/Sizzad-Hosen/Health_Care_Server |
+
+---
+
+## The Problem
+
+Patients often struggle to discover verified specialists, see real-time slot availability, pay consultation fees securely online, and keep track of prescriptions and receipts in one place—while doctors and admins lack unified tools to manage schedules, appointment states, payments, and user access.
+
+**CareFlow** provides a fast, role-aware web application backed by a strict server-verified API so patients can book and pay in minutes, doctors can manage consultations and prescriptions, and admins can oversee users, roles, and revenue from a single dashboard.
+
+---
+
+## User Roles
+
+| Role | Dashboard | Capabilities |
+| --- | --- | --- |
+| **Patient (`PATIENT`)** | `/dashboard/patient` | Search/filter doctors by specialty, book slots, complete SSLCommerz online payment, track payment history & payment methods (`/dashboard/patient/payments`), view prescriptions, submit reviews, and manage profile/password. |
+| **Doctor (`DOCTOR`)** | `/dashboard/doctor` | Manage assigned schedule slots, advance paid appointments (`INPROGRESS` / `COMPLETED`), write digital prescriptions, and view earnings. |
+| **Admin (`ADMIN`)** | `/dashboard/admin` | View analytics & total revenue, view all users, **change user roles** (`PATIENT` / `DOCTOR` / `ADMIN`), **block/unblock users** (`/dashboard/admin/users`), and manage doctors, patients, specialties, schedules, appointments, and prescriptions. |
+
+---
+
+## Core Features
+
+- **Email/Password + Google OAuth 2.0 Authentication:** Login, registration, forgot/reset/change password, and one-click Google sign-in (`/api/auth/google`).
+- **Complete Booking & SSLCommerz Checkout Flow:** Browse doctors → open doctor details → select slot → confirm booking → pay on SSLCommerz Sandbox → verified return pages (`/payment/success`, `/payment/fail`, `/payment/cancel`).
+- **Role-Based Status Flow:** Supports the full 5-state `PaymentStatus` lifecycle (`PENDING`, `PAID`, `APPROVED`, `COMPLETED`, `CANCELLED`) alongside appointment states (`SCHEDULED`, `INPROGRESS`, `COMPLETED`, `CANCELED`), with server-enforced no-double-booking protection.
+- **Patient Payment History:** Dedicated `/dashboard/patient/payments` page displaying each doctor, appointment slot, fee, transaction ID, payment status badge, payment method (bKash/Nagad/Visa/MasterCard/etc.), and one-click "Pay Now" for `PENDING` bookings.
+- **Admin User Management:** View all platform users, filter by role/status/search, promote/demote roles, and block/unblock accounts with instant feedback.
+
+---
 
 ## Tech Stack
 
 - **Framework:** Next.js 16 (App Router, Server Components, Route Handlers, `src/proxy.ts`)
 - **Language:** TypeScript
-- **Styling & Motion:** Tailwind CSS v4, Framer Motion, Lucide React, Radix UI primitives
-- **State & Data Fetching:** Redux Toolkit & RTK Query
+- **Styling & UI:** Tailwind CSS v4, Framer Motion, Lucide React, Radix UI primitives
+- **State & Data Fetching:** Redux Toolkit & RTK Query (proxied through `/api/backend/*`)
 - **Validation:** React Hook Form + Zod
 
 ---
 
-## Authentication, JWT Storage & RBAC Architecture
+## Demo & Admin Login Credentials
 
-### 1. Sign-In & Registration Methods
-- **Email & Password Registration (`/register`)**: Role-specific registration for Patients (`POST /api/v1/user/create-patient`) and Doctors (`POST /api/v1/user/create-doctor`), followed by automatic session creation.
-- **Email & Password Login (`/login`)**: Authenticates via `POST /api/auth/login` -> Express `POST /api/v1/auth/login`.
-- **Google OAuth 2.0 Login (`Continue with Google`)**:
-  - `GET /api/auth/google` generates a cryptographic CSRF `state` token stored in a short-lived `httpOnly` cookie (`hc_google_oauth_state`) and redirects to Google's OAuth 2.0 authorization endpoint.
-  - `GET /api/auth/google/callback` verifies the `state` cookie, exchanges the authorization code at Google's token endpoint, verifies the OpenID Connect email profile (`email_verified === true`), exchanges/provisions the user with the Express backend to obtain a signed backend JWT, sets the `httpOnly` auth cookies, and redirects the user to their intended page.
+After running `npm run seed` in the backend repository:
 
-### 2. Where JWT Tokens Are Stored — and Why
-JWTs are **never** stored in `localStorage`, `sessionStorage`, or non-`httpOnly` cookies. Instead, tokens are stored exclusively in **server-managed `httpOnly` cookies** (`src/lib/server/backend.ts`):
-
-| Cookie | Purpose | Flags | Lifespan |
-| --- | --- | --- | --- |
-| `hc_access_token` | Short-lived signed JWT used to authorize private API calls | `httpOnly`, `SameSite=Lax`, `Secure` (in production), `Path=/` | 1 hour |
-| `hc_refresh_token` | Refresh JWT used by the BFF to silently rotate expired access tokens | `httpOnly`, `SameSite=Lax`, `Secure` (in production), `Path=/` | 7 days |
-
-**Why we store JWTs in `httpOnly` cookies instead of `localStorage`:**
-1. **XSS Protection:** Any JavaScript running in the browser (including third-party scripts or an injected XSS payload) cannot read `httpOnly` cookies via `document.cookie` or exfiltrate raw bearer tokens, whereas `localStorage` is trivially readable by any script on the origin.
-2. **Server-First Enforcement (`src/proxy.ts` & Route Handlers):** Because the browser automatically attaches cookies on same-origin requests, Next.js `src/proxy.ts` and `/api/backend/[...path]` can verify the JWT and check the user's role *on the server* before a protected page renders or a backend request is forwarded.
-3. **CSRF Mitigation:** `SameSite=Lax` prevents cross-site POST requests from silently sending session cookies, and Google OAuth uses a dedicated `httpOnly` cryptographic `state` cookie.
-4. **Seamless Silent Refresh:** When `hc_access_token` expires, `authenticatedBackendRequest` (`src/lib/server/backend.ts`) automatically uses `hc_refresh_token` to obtain a fresh JWT from `/api/v1/auth/refreshtoken` without logging the user out.
-5. **Minimal Client Memory State:** Redux (`authSlice`) stores only non-sensitive UI profile metadata (`{ id, name, email, role, profilePhoto }`) hydrated from `GET /api/auth/me` — `accessToken` is kept `null` in client memory.
-
-### 3. JWT Verification & Role-Checking Middleware (`verifyAdmin`, etc.)
-Every private request is protected at **two server boundaries** in addition to the Express backend's own JWT/RBAC middleware:
-- **Next.js 16 Proxy (`src/proxy.ts`)** and **BFF Proxy (`src/app/api/backend/[...path]/route.ts`)** call `verifyJwtToken` (`src/lib/server/jwt.ts`), which validates token structure, expiration (`exp`), role claims, and—when `JWT_ACCESS_SECRET` is set—cryptographic HMAC (`HS256`/`HS384`/`HS512`) signatures via Web Crypto.
-- **Role-Checking Guards (`src/lib/server/jwt.ts`):**
-  - `verifySuperAdmin` (`["super_admin"]`) — protects `/api/v1/admin/*`, `POST /api/v1/user/create-admin`, and `/dashboard/admin/admins*`.
-  - `verifyAdmin` (`["admin", "super_admin"]`) — protects `/api/v1/user*`, `/api/v1/patient*`, doctor/specialty/schedule mutations, platform-wide appointments/prescriptions, and `/dashboard/admin*`.
-  - `verifyDoctor` (`["doctor"]`) — protects doctor schedule assignments, prescription creation (`POST /api/v1/prescriptions`), and `/dashboard/doctor*`.
-  - `verifyPatient` (`["patient"]`) — protects appointment booking (`POST /api/v1/appointments`), payment initiation, patient prescriptions/payments, review creation, and `/dashboard/patient*`.
-  - Calling an API outside the user's role returns **`403 Forbidden`** even with a valid JWT.
-
-### 4. Private Frontend Routes & Post-Login Redirect
-- Visiting any protected route (`/dashboard/*`, `/payment/[appointmentId]`) while signed out redirects to `/login?redirect=<encoded-intended-path>` via `src/proxy.ts`, `ProtectedRoute`, and `RoleGuard`.
-- Unauthenticated appointment booking on `/doctors/[id]` preserves the chosen slot via `/login?redirect=/doctors/{id}?schedule={slotId}`.
-- After signing in (email/password or Google) or registering, `resolvePostAuthPath` (`src/lib/auth.ts`) validates that `redirect` is a safe same-origin relative path permitted for the user's role (preventing open-redirect attacks and auth-page loops) and returns the user directly to their intended page.
+| Role | Email | Password |
+| --- | --- | --- |
+| **Admin** | `admin@healthcare.com` | `Admin@1234` |
+| **Doctor** | `dr.arif.rahman@healthcare.com` | `Doctor@1234` |
+| **Patient** | `rakibul.hasan@patient.com` | `Patient@1234` |
 
 ---
 
-## Environment Variables
+## Secrets & Where Tokens Are Stored — and Why
 
+### 1. Environment Variables
 All secrets live in `.env.local` (gitignored) and are never committed to source control. Copy `.env.example` to `.env.local`:
 
 ```bash
@@ -65,12 +78,37 @@ cp .env.example .env.local
 | --- | --- | --- |
 | `API_BASE_URL` | Server-only | Express backend origin (e.g. `http://localhost:5000`) |
 | `NEXT_PUBLIC_API_BASE_URL` | Public | Versioned public API base (e.g. `http://localhost:5000/api/v1`) |
-| `NEXT_PUBLIC_SITE_URL` | Public | Frontend canonical origin (e.g. `http://localhost:3000`) |
 | `JWT_ACCESS_SECRET` | Server-only | Optional shared HMAC secret for cryptographic JWT verification in Next.js Proxy/BFF |
 | `GOOGLE_CLIENT_ID` | Server-only | Google Cloud OAuth 2.0 Client ID |
 | `GOOGLE_CLIENT_SECRET` | Server-only | Google Cloud OAuth 2.0 Client Secret |
 | `GOOGLE_REDIRECT_URI` | Server-only | Authorized Google callback URL (`http://localhost:3000/api/auth/google/callback`) |
-| `GOOGLE_AUTH_BRIDGE_SECRET` | Server-only | Random 32-byte HMAC secret for bridging verified Google users with the Express backend |
+
+### 2. Where JWT Tokens Are Stored — and Why
+JWTs are **never** stored in `localStorage`, `sessionStorage`, or JS-readable cookies. Instead, tokens are stored exclusively in **server-managed `httpOnly` cookies** (`src/lib/server/backend.ts`):
+
+| Cookie | Purpose | Flags | Lifespan |
+| --- | --- | --- | --- |
+| `hc_access_token` | Short-lived signed JWT used to authorize private API calls | `httpOnly`, `SameSite=Lax`, `Secure` (in production), `Path=/` | 1 hour |
+| `hc_refresh_token` | Refresh JWT used by the BFF to silently rotate expired access tokens | `httpOnly`, `SameSite=Lax`, `Secure` (in production), `Path=/` | 7 days |
+
+**Why we store JWTs in `httpOnly` cookies instead of `localStorage`:**
+1. **XSS Protection:** Browser JavaScript cannot read `httpOnly` cookies via `document.cookie`, preventing XSS payloads or third-party scripts from stealing bearer tokens.
+2. **Server-First RBAC (`src/proxy.ts` & `/api/backend/[...path]`):** Because the browser sends cookies automatically on same-origin requests, Next.js verifies the JWT and user role *on the server* before rendering protected dashboards or forwarding API calls.
+3. **CSRF Mitigation:** `SameSite=Lax` prevents cross-site POST requests from attaching cookies, and Google OAuth uses a dedicated `httpOnly` CSRF `state` cookie (`hc_google_oauth_state`).
+4. **Silent Refresh & Minimal Client State:** When `hc_access_token` expires, the BFF automatically refreshes it using `hc_refresh_token`. Redux (`authSlice`) holds only non-sensitive profile metadata (`{ id, name, email, role, profilePhoto }`)—never the raw token.
+
+---
+
+## Key Design Decision & Why
+
+### Same-Origin Next.js BFF Proxy (`/api/backend/[...path]`) for Authenticated Requests
+
+**Decision:** Instead of calling the Express server (`localhost:5000`) directly from browser RTK Query hooks with tokens stored in `localStorage`, all authenticated frontend API calls route through the Next.js same-origin BFF proxy (`/api/backend/[...path]`), which reads the `httpOnly` `hc_access_token` cookie on the server, attaches the `Authorization: Bearer` header, enforces role checks (`verifyAdmin`, `verifyDoctor`, `verifyPatient`), and silently refreshes expired tokens before forwarding to Express.
+
+**Why:**
+- Keeps JWTs completely inaccessible to client-side JavaScript (`httpOnly` cookies) without breaking cross-port local development or production deployments.
+- Enforces defense-in-depth RBAC at **both** the Next.js edge/BFF layer and the Express API layer.
+- Preserves intended post-login redirects (e.g., `/login?redirect=/doctors/{id}?schedule={slotId}`) safely via `resolvePostAuthPath`.
 
 ---
 

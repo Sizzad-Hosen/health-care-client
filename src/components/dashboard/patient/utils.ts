@@ -39,12 +39,16 @@ export function statusClass(status?: string) {
     case "COMPLETED":
     case "PAID":
       return "bg-emerald-100 text-emerald-800";
+    case "APPROVED":
+      return "bg-indigo-100 text-indigo-800";
     case "SCHEDULED":
       return "bg-sky-100 text-sky-800";
     case "INPROGRESS":
       return "bg-amber-100 text-amber-800";
+    case "PENDING":
     case "UNPAID":
       return "bg-orange-100 text-orange-800";
+    case "CANCELLED":
     case "CANCELED":
       return "bg-red-100 text-red-800";
     default:

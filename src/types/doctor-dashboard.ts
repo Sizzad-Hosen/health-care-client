@@ -1,4 +1,4 @@
-import { DoctorSchedule, Schedule } from "@/types/appointment";
+import { DoctorSchedule, PaymentStatus, Schedule } from "@/types/appointment";
 import { ApiMeta } from "@/types/api";
 import { Doctor } from "@/types/public";
 
@@ -38,7 +38,7 @@ export type DoctorAppointment = {
   scheduleId: string;
   videoCallingId?: string;
   status?: "SCHEDULED" | "INPROGRESS" | "COMPLETED" | "CANCELED";
-  paymentStatus?: "PAID" | "UNPAID";
+  paymentStatus?: PaymentStatus;
   createdAt?: string;
   updatedAt?: string;
   patient?: PatientSummary;

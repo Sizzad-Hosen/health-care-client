@@ -110,7 +110,10 @@ export function DoctorAppointments() {
       <div className="grid gap-4">
         {appointments.map((appointment) => {
           const canCreatePrescription =
-            appointment.status === "COMPLETED" && appointment.paymentStatus === "PAID";
+            appointment.status === "COMPLETED" &&
+            ["PAID", "APPROVED", "COMPLETED"].includes(
+              appointment.paymentStatus ?? "",
+            );
 
           return (
           <Card key={appointment.id}>

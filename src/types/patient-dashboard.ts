@@ -1,4 +1,4 @@
-import { Appointment, InitPaymentResponse, Schedule } from "@/types/appointment";
+import { Appointment, InitPaymentResponse, PaymentStatus, Schedule } from "@/types/appointment";
 import { ApiMeta } from "@/types/api";
 import { Doctor } from "@/types/public";
 
@@ -45,7 +45,7 @@ export type PatientPayment = {
   appointmentId: string;
   amount: number;
   transactionId: string;
-  status: "PAID" | "UNPAID";
+  status: PaymentStatus;
   paymentGatewayData?: PatientPaymentGatewayData | null;
   paymentMethod?: string;
   paymentDetails?: PatientPaymentDetails;

@@ -25,6 +25,7 @@ import {
   useGetMyPaymentsQuery,
   useInitPaymentMutation,
 } from "@/redux/features/patientDashboard/patientDashboardApi";
+import { PaymentStatus } from "@/types/appointment";
 import { PatientPayment } from "@/types/patient-dashboard";
 import { formatDateTime, statusClass, totalPages } from "./utils";
 
@@ -44,8 +45,15 @@ export function resolvePaymentMethod(payment?: PatientPayment | null): string {
     (v): v is string => typeof v === "string" && v.trim().length > 0,
   );
   if (parts.length > 0) return parts.join(" - ");
-  if (payment.status === "PAID") {
+  if (
+    payment.status === "PAID" ||
+    payment.status === "APPROVED" ||
+    payment.status === "COMPLETED"
+  ) {
     return gw?.provider ? `${gw.provider} (Online)` : "SSLCommerz (Online)";
+  }
+  if (payment.status === "CANCELLED") {
+    return "Cancelled";
   }
   return "Pending (SSLCommerz)";
 }
@@ -57,7 +65,7 @@ export function formatBdt(amount?: number | null) {
 export function PatientPayments() {
   const { toast } = useToast();
   const [page, setPage] = useState(1);
-  const [statusFilter, setStatusFilter] = useState<"" | "PAID" | "UNPAID">("");
+  const [statusFilter, setStatusFilter] = useState<"" | PaymentStatus>("");
   const [payingId, setPayingId] = useState<string | null>(null);
 
   const { data, isFetching, isError, refetch } = useGetMyPaymentsQuery({
@@ -133,8 +141,11 @@ export function PatientPayments() {
           {(
             [
               { label: "All payments", value: "" },
+              { label: "Pending", value: "PENDING" },
               { label: "Paid", value: "PAID" },
-              { label: "Unpaid", value: "UNPAID" },
+              { label: "Approved", value: "APPROVED" },
+              { label: "Completed", value: "COMPLETED" },
+              { label: "Cancelled", value: "CANCELLED" },
             ] as const
           ).map((tab) => {
             const active = statusFilter === tab.value;
@@ -242,7 +253,7 @@ export function PatientPayments() {
                 ? payment.paymentGatewayData.card_issuer
                 : null);
             const canPayNow =
-              payment.status === "UNPAID" && apptStatus !== "CANCELED";
+              payment.status === "PENDING" && apptStatus !== "CANCELED";
 
             return (
               <Card

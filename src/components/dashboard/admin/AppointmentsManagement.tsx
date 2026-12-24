@@ -45,8 +45,11 @@ export function AppointmentsManagement() {
           </select>
           <select className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={paymentStatus} onChange={(event) => { setPaymentStatus(event.target.value); setPage(1); }}>
             <option value="">Any payment</option>
+            <option value="PENDING">Pending</option>
             <option value="PAID">Paid</option>
-            <option value="UNPAID">Unpaid</option>
+            <option value="APPROVED">Approved</option>
+            <option value="COMPLETED">Completed</option>
+            <option value="CANCELLED">Cancelled</option>
           </select>
           <Button type="button" variant="outline" onClick={() => refetch()}>
             <RefreshCw className="h-4 w-4" />

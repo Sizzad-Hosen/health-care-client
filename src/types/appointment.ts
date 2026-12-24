@@ -17,6 +17,13 @@ export type DoctorSchedule = {
   schedule?: Schedule;
 };
 
+export type PaymentStatus =
+  | "PENDING"
+  | "PAID"
+  | "APPROVED"
+  | "COMPLETED"
+  | "CANCELLED";
+
 export type Appointment = {
   id: string;
   patientId: string;
@@ -24,7 +31,7 @@ export type Appointment = {
   scheduleId: string;
   videoCallingId?: string;
   status?: "SCHEDULED" | "INPROGRESS" | "COMPLETED" | "CANCELED";
-  paymentStatus?: "PAID" | "UNPAID";
+  paymentStatus?: PaymentStatus;
   createdAt?: string;
   updatedAt?: string;
   doctor?: Doctor;

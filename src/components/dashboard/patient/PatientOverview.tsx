@@ -232,9 +232,9 @@ export function PatientOverview() {
                         {appointment.status ?? "SCHEDULED"}
                       </Badge>
                       <Badge className={statusClass(appointment.paymentStatus)}>
-                        {appointment.paymentStatus ?? "UNPAID"}
+                        {appointment.paymentStatus ?? "PENDING"}
                       </Badge>
-                      {appointment.paymentStatus === "UNPAID" &&
+                      {appointment.paymentStatus === "PENDING" &&
                       appointment.status !== "CANCELED" ? (
                         <Button
                           asChild
