@@ -1,117 +1,119 @@
-import { AuthResponse, AuthUser, UserRole } from "@/types/auth";
-
-const AUTH_STORAGE_KEY = "health-care-auth";
+import { AuthUser, UserProfile, UserRole } from "@/types/auth";
 
 export const roleDashboardPath: Record<UserRole, string> = {
   admin: "/dashboard/admin",
+  super_admin: "/dashboard/admin",
   doctor: "/dashboard/doctor",
   patient: "/dashboard/patient",
 };
 
 export const roleLabels: Record<UserRole, string> = {
   admin: "Admin",
+  super_admin: "Super Admin",
   doctor: "Doctor",
   patient: "Patient",
 };
 
-export const mockUsers: Array<AuthUser & { password: string }> = [
-  {
-    id: "user-admin",
-    name: "Admin User",
-    email: "admin@healthcare.com",
-    password: "password123",
-    role: "admin",
-  },
-  {
-    id: "user-doctor",
-    name: "Doctor User",
-    email: "doctor@healthcare.com",
-    password: "password123",
-    role: "doctor",
-  },
-  {
-    id: "user-patient",
-    name: "Patient User",
-    email: "patient@healthcare.com",
-    password: "password123",
-    role: "patient",
-  },
-];
+const AUTH_PAGES = ["/login", "/register", "/forgot-password", "/reset-password"];
 
-export function createFakeToken(user: AuthUser): string {
-  const payload = Buffer.from(
-    JSON.stringify({ id: user.id, email: user.email, role: user.role }),
-  ).toString("base64url");
+/**
+ * Validates a post-auth redirect target. Only same-origin relative paths are
+ * allowed (prevents open-redirects) and auth pages are rejected to avoid loops.
+ */
+export function getSafeRedirectPath(value?: string | null): string | null {
+  if (!value || typeof value !== "string") return null;
+  const trimmed = value.trim();
 
-  return `demo.${payload}.token`;
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\")) {
+    return null;
+  }
+
+  const pathname = trimmed.split(/[?#]/)[0];
+  if (AUTH_PAGES.some((page) => pathname === page || pathname.startsWith(`${page}/`))) {
+    return null;
+  }
+
+  return trimmed;
 }
 
-export function userFromToken(token: string): AuthUser | null {
-  const [, payload] = token.split(".");
+/**
+ * Decides where a user lands after login/registration. Returns the requested
+ * page when it is safe and allowed for the role; otherwise the role dashboard.
+ */
+export function resolvePostAuthPath(role: UserRole, redirectTo?: string | null): string {
+  const safe = getSafeRedirectPath(redirectTo);
+  const dashboard = roleDashboardPath[role];
 
-  if (!payload) {
-    return null;
+  if (!safe) return dashboard;
+
+  const pathname = safe.split(/[?#]/)[0];
+  if (pathname.startsWith("/dashboard")) {
+    const sharedDashboardPages = ["/dashboard", "/dashboard/profile", "/dashboard/change-password"];
+    const allowed =
+      sharedDashboardPages.includes(pathname) || pathname.startsWith(dashboard);
+    return allowed ? safe : dashboard;
   }
 
-  try {
-    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString()) as {
-      id: string;
-      email: string;
-      role: UserRole;
-    };
-    const user = mockUsers.find((item) => item.email === parsed.email);
-
-    if (user) {
-      return {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      };
-    }
-
-    return {
-      id: parsed.id,
-      name: parsed.email.split("@")[0],
-      email: parsed.email,
-      role: parsed.role,
-    };
-  } catch {
-    return null;
-  }
+  return safe;
 }
 
-export function persistAuth(auth: AuthResponse): void {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(auth));
+/** Builds `/login?redirect=...` (or `/register?...`) for the given return path. */
+export function buildAuthHref(base: "/login" | "/register", redirectTo?: string | null) {
+  const safe = getSafeRedirectPath(redirectTo);
+  return safe ? `${base}?redirect=${encodeURIComponent(safe)}` : base;
 }
 
-export function readPersistedAuth(): AuthResponse | null {
-  if (typeof window === "undefined") {
-    return null;
-  }
-
-  const value = localStorage.getItem(AUTH_STORAGE_KEY);
-
-  if (!value) {
-    return null;
-  }
-
-  try {
-    return JSON.parse(value) as AuthResponse;
-  } catch {
-    localStorage.removeItem(AUTH_STORAGE_KEY);
-    return null;
-  }
+export function getUserInitials(name?: string | null) {
+  return (name ?? "User")
+    .split(" ")
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 }
 
-export function clearPersistedAuth(): void {
-  if (typeof window === "undefined") {
-    return;
-  }
+export function toAuthUser(profile: Partial<AuthUser> & Record<string, unknown>): AuthUser {
+  const role = String(profile.role ?? "patient").toLowerCase() as UserRole;
+  const email = String(profile.email ?? "");
 
-  localStorage.removeItem(AUTH_STORAGE_KEY);
+  return {
+    id: String(profile.id ?? email),
+    name: String(profile.name ?? email.split("@")[0] ?? "User"),
+    email,
+    role,
+    profilePhoto:
+      typeof profile.profilePhoto === "string" && profile.profilePhoto
+        ? profile.profilePhoto
+        : undefined,
+  };
+}
+
+export function toUserProfile(profile: Record<string, unknown>): UserProfile {
+  const user = toAuthUser(profile);
+
+  return {
+    ...user,
+    contactNumber: profile.contactNumber ? String(profile.contactNumber) : undefined,
+    address: profile.address ? String(profile.address) : undefined,
+    profilePhoto: profile.profilePhoto ? String(profile.profilePhoto) : undefined,
+    registrationNumber: profile.registrationNumber
+      ? String(profile.registrationNumber)
+      : undefined,
+    experience:
+      typeof profile.experience === "number" ? profile.experience : undefined,
+    gender:
+      profile.gender === "MALE" || profile.gender === "FEMALE"
+        ? profile.gender
+        : undefined,
+    appointmentFee:
+      typeof profile.appointmentFee === "number"
+        ? profile.appointmentFee
+        : undefined,
+    qualification: profile.qualification ? String(profile.qualification) : undefined,
+    currentWorkingPlace: profile.currentWorkingPlace
+      ? String(profile.currentWorkingPlace)
+      : undefined,
+    designation: profile.designation ? String(profile.designation) : undefined,
+  };
 }

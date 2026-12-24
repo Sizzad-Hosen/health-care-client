@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
 import { useSelector } from "react-redux";
-import { roleDashboardPath } from "@/lib/auth";
+import { buildAuthHref, roleDashboardPath } from "@/lib/auth";
 import { RootState } from "@/redux/store";
 import { UserRole } from "@/types/auth";
 
@@ -11,10 +12,11 @@ export function RoleGuard({
   allowedRole,
   children,
 }: {
-  allowedRole: UserRole;
+  allowedRole: UserRole | UserRole[];
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { user, isInitialized, isAuthenticated } = useSelector(
     (state: RootState) => state.auth,
   );
@@ -25,18 +27,28 @@ export function RoleGuard({
     }
 
     if (!isAuthenticated) {
-      router.replace("/login");
+      const search = typeof window !== "undefined" ? window.location.search : "";
+      router.replace(buildAuthHref("/login", `${pathname}${search}`));
       return;
     }
 
-    if (user && user.role !== allowedRole) {
+    const allowedRoles = Array.isArray(allowedRole) ? allowedRole : [allowedRole];
+
+    if (user && !allowedRoles.includes(user.role)) {
       router.replace("/unauthorized");
     }
-  }, [allowedRole, isAuthenticated, isInitialized, router, user]);
+  }, [allowedRole, isAuthenticated, isInitialized, pathname, router, user]);
 
-  if (!isInitialized || !isAuthenticated || user?.role !== allowedRole) {
+  const allowedRoles = Array.isArray(allowedRole) ? allowedRole : [allowedRole];
+
+  if (!isInitialized || !isAuthenticated || !user || !allowedRoles.includes(user.role)) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
+      <div
+        role="status"
+        aria-live="polite"
+        className="flex min-h-screen items-center justify-center gap-2 bg-slate-50 text-sm text-slate-500 dark:bg-slate-950 dark:text-slate-400"
+      >
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
         Checking access...
       </div>
     );
@@ -47,6 +59,7 @@ export function RoleGuard({
 
 export function DashboardRedirect() {
   const router = useRouter();
+  const pathname = usePathname();
   const { user, isInitialized, isAuthenticated } = useSelector(
     (state: RootState) => state.auth,
   );
@@ -57,15 +70,21 @@ export function DashboardRedirect() {
     }
 
     if (!isAuthenticated || !user) {
-      router.replace("/login");
+      const search = typeof window !== "undefined" ? window.location.search : "";
+      router.replace(buildAuthHref("/login", `${pathname}${search}`));
       return;
     }
 
     router.replace(roleDashboardPath[user.role]);
-  }, [isAuthenticated, isInitialized, router, user]);
+  }, [isAuthenticated, isInitialized, pathname, router, user]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex min-h-screen items-center justify-center gap-2 bg-slate-50 text-sm text-slate-500 dark:bg-slate-950 dark:text-slate-400"
+    >
+      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
       Opening dashboard...
     </div>
   );
