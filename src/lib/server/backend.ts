@@ -1,6 +1,6 @@
 import "server-only";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 export const ACCESS_TOKEN_COOKIE = "hc_access_token";
 export const REFRESH_TOKEN_COOKIE = "hc_refresh_token";
@@ -31,13 +31,31 @@ export type BackendEnvelope<T> = {
   };
 };
 
+function isLocalBackendUrl(urlValue: string) {
+  return /\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?(\/|$)/i.test(urlValue);
+}
+
 export function getBackendBaseUrl() {
-  const configuredUrl =
-    process.env.API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL;
+  const serverUrl = process.env.API_BASE_URL?.trim();
+  const publicUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
+
+  let configuredUrl = serverUrl || publicUrl;
+
+  // In production deployments, prefer a non-localhost backend URL if one of the
+  // two env variables was accidentally left pointing at localhost.
+  if (
+    process.env.NODE_ENV === "production" &&
+    serverUrl &&
+    isLocalBackendUrl(serverUrl) &&
+    publicUrl &&
+    !isLocalBackendUrl(publicUrl)
+  ) {
+    configuredUrl = publicUrl;
+  }
 
   if (!configuredUrl) {
     throw new BackendApiError(
-      "API_BASE_URL is not configured. Add it to .env.local.",
+      "API_BASE_URL is not configured. Add it to your deployment environment variables.",
       0,
     );
   }
@@ -100,12 +118,26 @@ export async function getRefreshToken() {
   return (await cookies()).get(REFRESH_TOKEN_COOKIE)?.value ?? null;
 }
 
+async function shouldUseSecureCookies() {
+  try {
+    const reqHeaders = await headers();
+    const proto = reqHeaders.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+    if (proto === "https") return true;
+    if (proto === "http") return false;
+    const host = reqHeaders.get("x-forwarded-host") ?? reqHeaders.get("host") ?? "";
+    if (/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host.trim())) return false;
+  } catch {
+    // Fallback outside request scope
+  }
+  return process.env.NODE_ENV === "production";
+}
+
 export async function setAuthCookies(tokens: {
   accessToken: string;
   refreshToken?: string;
 }) {
   const cookieStore = await cookies();
-  const secure = process.env.NODE_ENV === "production";
+  const secure = await shouldUseSecureCookies();
 
   cookieStore.set(ACCESS_TOKEN_COOKIE, tokens.accessToken, {
     httpOnly: true,

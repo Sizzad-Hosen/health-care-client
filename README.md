@@ -81,7 +81,14 @@ cp .env.example .env.local
 | `JWT_ACCESS_SECRET` | Server-only | Optional shared HMAC secret for cryptographic JWT verification in Next.js Proxy/BFF |
 | `GOOGLE_CLIENT_ID` | Server-only | Google Cloud OAuth 2.0 Client ID |
 | `GOOGLE_CLIENT_SECRET` | Server-only | Google Cloud OAuth 2.0 Client Secret |
-| `GOOGLE_REDIRECT_URI` | Server-only | Authorized Google callback URL (`http://localhost:3000/api/auth/google/callback`) |
+| `GOOGLE_REDIRECT_URI` | Server-only | Optional callback override; leave unset in production to auto-detect `https://<your-domain>/api/auth/google/callback` |
+| `GOOGLE_AUTH_BRIDGE_SECRET` | Server-only | Random 32-byte HMAC secret for signing OAuth state & bridging Google users |
+
+#### Google OAuth Production Deployment Checklist (Vercel / Render / Netlify)
+1. **Hosting Environment Variables:** Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_AUTH_BRIDGE_SECRET`, and `API_BASE_URL` (pointing to your deployed HTTPS Express backend, **not** `localhost`) in your hosting dashboard and redeploy. Leave `GOOGLE_REDIRECT_URI` unset (it auto-detects `https://<your-deployed-domain>/api/auth/google/callback`).
+2. **Google Cloud Console -> APIs & Services -> Credentials -> OAuth 2.0 Client ID:**
+   - **Authorized JavaScript origins:** Add `https://<your-deployed-domain>` (keep `http://localhost:3000` for local dev).
+   - **Authorized redirect URIs:** Add `https://<your-deployed-domain>/api/auth/google/callback` (keep `http://localhost:3000/api/auth/google/callback` for local dev).
 
 ### 2. Where JWT Tokens Are Stored — and Why
 JWTs are **never** stored in `localStorage`, `sessionStorage`, or JS-readable cookies. Instead, tokens are stored exclusively in **server-managed `httpOnly` cookies** (`src/lib/server/backend.ts`):

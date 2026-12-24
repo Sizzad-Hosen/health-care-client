@@ -1,19 +1,19 @@
 import { createHmac } from "node:crypto";
-import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { getSafeRedirectPath, resolvePostAuthPath, toAuthUser } from "@/lib/auth";
 import {
+  ACCESS_TOKEN_COOKIE,
   BackendApiError,
   backendRequest,
-  setAuthCookies,
+  REFRESH_TOKEN_COOKIE,
 } from "@/lib/server/backend";
-import { GOOGLE_OAUTH_STATE_COOKIE } from "../route";
+import {
+  GOOGLE_OAUTH_STATE_COOKIE,
+  resolveGoogleOAuthConfig,
+  verifySignedOAuthState,
+} from "@/lib/server/google-oauth";
 
-type StoredOAuthState = {
-  state?: string;
-  redirect?: string | null;
-  from?: "login" | "register";
-};
+export const dynamic = "force-dynamic";
 
 type GoogleTokenResponse = {
   access_token?: string;
@@ -36,17 +36,19 @@ type BackendTokens = {
 };
 
 function buildErrorRedirect(
-  request: NextRequest,
+  origin: string,
   from: "login" | "register",
   redirectTo: string | null,
   message: string,
 ) {
-  const url = new URL(`/${from}`, request.url);
+  const url = new URL(`/${from}`, origin);
   if (redirectTo) {
     url.searchParams.set("redirect", redirectTo);
   }
   url.searchParams.set("oauthError", message);
-  return NextResponse.redirect(url);
+  const response = NextResponse.redirect(url, { status: 302 });
+  response.cookies.delete(GOOGLE_OAUTH_STATE_COOKIE);
+  return response;
 }
 
 function deriveGoogleBridgePassword(sub: string, email: string, secret: string) {
@@ -61,7 +63,8 @@ async function exchangeWithBackend(
   googleTokens: GoogleTokenResponse,
   bridgeSecret: string,
 ): Promise<BackendTokens> {
-  const displayName = userInfo.name?.trim() || userInfo.email.split("@")[0] || "Patient";
+  const displayName =
+    userInfo.name?.trim() || userInfo.email.split("@")[0] || "Patient";
 
   // 1. Prefer native backend `/api/v1/auth/google` endpoint when available.
   try {
@@ -86,8 +89,7 @@ async function exchangeWithBackend(
     }
   }
 
-  // 2. BFF bridge fallback when the Express backend does not expose `/api/v1/auth/google`:
-  //    authenticates (or auto-provisions a patient account) so Express issues a real JWT.
+  // 2. BFF bridge fallback when the Express backend does not expose `/api/v1/auth/google`
   const derivedPassword = deriveGoogleBridgePassword(
     userInfo.sub,
     userInfo.email,
@@ -115,7 +117,6 @@ async function exchangeWithBackend(
     }
   }
 
-  // Provision patient account in Express, then issue standard JWT via `/api/v1/auth/login`.
   try {
     const formData = new FormData();
     formData.append(
@@ -136,7 +137,10 @@ async function exchangeWithBackend(
       body: formData,
     });
   } catch (createError) {
-    if (createError instanceof BackendApiError && [400, 409].includes(createError.status)) {
+    if (
+      createError instanceof BackendApiError &&
+      [400, 409].includes(createError.status)
+    ) {
       throw new BackendApiError(
         "An account with this email already exists with a password. Please sign in with your email and password.",
         409,
@@ -161,62 +165,62 @@ async function exchangeWithBackend(
 }
 
 export async function GET(request: NextRequest) {
-  const cookieStore = await cookies();
-  const rawStateCookie = cookieStore.get(GOOGLE_OAUTH_STATE_COOKIE)?.value;
-  cookieStore.delete(GOOGLE_OAUTH_STATE_COOKIE);
+  const {
+    origin,
+    isSecure,
+    clientId,
+    clientSecret,
+    redirectUri: fallbackRedirectUri,
+    stateSecret,
+  } = resolveGoogleOAuthConfig(request);
 
-  let parsedState: StoredOAuthState = {};
-  if (rawStateCookie) {
-    try {
-      parsedState = JSON.parse(rawStateCookie) as StoredOAuthState;
-    } catch {
-      parsedState = {};
-    }
+  if (!clientId || !clientSecret) {
+    return buildErrorRedirect(
+      origin,
+      "login",
+      null,
+      "Google OAuth credentials are missing in deployment environment variables.",
+    );
   }
 
-  const from = parsedState.from === "register" ? "register" : "login";
-  const redirectTo = getSafeRedirectPath(parsedState.redirect);
+  const cookieNonce = request.cookies.get(GOOGLE_OAUTH_STATE_COOKIE)?.value ?? null;
+  const returnedState = request.nextUrl.searchParams.get("state");
+  const verifiedState = verifySignedOAuthState(
+    returnedState,
+    stateSecret,
+    cookieNonce,
+  );
+
+  const from = verifiedState?.from === "register" ? "register" : "login";
+  const redirectTo = getSafeRedirectPath(verifiedState?.redirect);
 
   const googleError = request.nextUrl.searchParams.get("error");
   if (googleError) {
     return buildErrorRedirect(
-      request,
+      origin,
       from,
       redirectTo,
       googleError === "access_denied"
         ? "Google sign-in was cancelled."
-        : "Google authentication failed. Please try again.",
+        : `Google authentication error: ${googleError}`,
     );
   }
 
   const code = request.nextUrl.searchParams.get("code");
-  const returnedState = request.nextUrl.searchParams.get("state");
-
-  if (!code || !returnedState || !parsedState.state || returnedState !== parsedState.state) {
+  if (!code || !verifiedState) {
     return buildErrorRedirect(
-      request,
+      origin,
       from,
       redirectTo,
       "Invalid or expired Google sign-in session. Please try again.",
     );
   }
 
-  const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
-  const redirectUri =
-    process.env.GOOGLE_REDIRECT_URI?.trim() ||
-    `${request.nextUrl.origin}/api/auth/google/callback`;
-  const bridgeSecret =
-    process.env.GOOGLE_AUTH_BRIDGE_SECRET?.trim() || clientSecret || "";
-
-  if (!clientId || !clientSecret) {
-    return buildErrorRedirect(
-      request,
-      from,
-      redirectTo,
-      "Google OAuth credentials are missing on the server.",
-    );
-  }
+  const activeRedirectUri = verifiedState.redirectUri.endsWith(
+    "/api/auth/google/callback",
+  )
+    ? verifiedState.redirectUri
+    : fallbackRedirectUri;
 
   try {
     const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
@@ -226,7 +230,7 @@ export async function GET(request: NextRequest) {
         code,
         client_id: clientId,
         client_secret: clientSecret,
-        redirect_uri: redirectUri,
+        redirect_uri: activeRedirectUri,
         grant_type: "authorization_code",
       }),
       cache: "no-store",
@@ -235,10 +239,11 @@ export async function GET(request: NextRequest) {
     const tokenJson = (await tokenRes.json()) as GoogleTokenResponse;
     if (!tokenRes.ok || !tokenJson.access_token) {
       return buildErrorRedirect(
-        request,
+        origin,
         from,
         redirectTo,
-        tokenJson.error_description || "Failed to exchange Google authorization code.",
+        tokenJson.error_description ||
+          "Failed to exchange Google authorization code. Check Authorized Redirect URIs in Google Cloud Console.",
       );
     }
 
@@ -250,7 +255,7 @@ export async function GET(request: NextRequest) {
     const userInfo = (await userRes.json()) as GoogleUserInfo;
     if (!userRes.ok || !userInfo.sub || !userInfo.email || !userInfo.email_verified) {
       return buildErrorRedirect(
-        request,
+        origin,
         from,
         redirectTo,
         "Your Google account email could not be verified.",
@@ -264,13 +269,8 @@ export async function GET(request: NextRequest) {
         email: userInfo.email,
       },
       tokenJson,
-      bridgeSecret,
+      stateSecret,
     );
-
-    await setAuthCookies({
-      accessToken: backendTokens.accessToken,
-      refreshToken: backendTokens.refreshToken,
-    });
 
     const profile = await backendRequest<Record<string, unknown>>("/api/v1/user/me", {
       headers: {
@@ -280,12 +280,37 @@ export async function GET(request: NextRequest) {
     const user = toAuthUser(profile.data ?? {});
     const destination = resolvePostAuthPath(user.role, redirectTo);
 
-    return NextResponse.redirect(new URL(destination, request.url));
+    // Attach auth cookies directly onto the NextResponse.redirect instance so
+    // serverless/edge adapters never drop Set-Cookie headers on 302 redirects.
+    const response = NextResponse.redirect(new URL(destination, origin), {
+      status: 302,
+    });
+
+    response.cookies.delete(GOOGLE_OAUTH_STATE_COOKIE);
+    response.cookies.set(ACCESS_TOKEN_COOKIE, backendTokens.accessToken, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isSecure,
+      path: "/",
+      maxAge: 60 * 60,
+    });
+
+    if (backendTokens.refreshToken) {
+      response.cookies.set(REFRESH_TOKEN_COOKIE, backendTokens.refreshToken, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: isSecure,
+        path: "/",
+        maxAge: 60 * 60 * 24 * 7,
+      });
+    }
+
+    return response;
   } catch (error) {
     const message =
       error instanceof Error
         ? error.message
         : "Unable to complete Google sign-in right now.";
-    return buildErrorRedirect(request, from, redirectTo, message);
+    return buildErrorRedirect(origin, from, redirectTo, message);
   }
 }
