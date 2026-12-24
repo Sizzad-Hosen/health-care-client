@@ -14,11 +14,14 @@ import {
   CreateScheduleRequest,
   CreateSpecialtyRequest,
   PaginatedResult,
+  PlatformUser,
   UpdateAdminRequest,
   UpdateDoctorRequest,
   UpdatePatientRequest,
   UpdateScheduleRequest,
   UpdateSpecialtyRequest,
+  UpdateUserRoleRequest,
+  UpdateUserStatusRequest,
 } from "@/types/admin-dashboard";
 
 type BackendListPayload<T> = {
@@ -89,6 +92,7 @@ export const adminDashboardApi = createApi({
   baseQuery: fetchBaseQuery({ baseUrl: "" }),
   tagTypes: [
     "AdminMeta",
+    "Users",
     "Admins",
     "Doctors",
     "Patients",
@@ -101,6 +105,37 @@ export const adminDashboardApi = createApi({
     getAdminMeta: builder.query<ApiResponse<AdminMeta>, void>({
       query: () => `${apiV1}/meta`,
       providesTags: ["AdminMeta"],
+    }),
+    getUsers: builder.query<PaginatedResult<PlatformUser>, AdminQuery | void>({
+      query: (query) => {
+        const params = toSearchParams(query ?? { page: 1, limit: 10 });
+        return `${apiV1}/user${params ? `?${params}` : ""}`;
+      },
+      transformResponse: (response: BackendListPayload<PlatformUser>) =>
+        normalizeList(response),
+      providesTags: ["Users"],
+    }),
+    updateUserRole: builder.mutation<
+      ApiResponse<PlatformUser>,
+      UpdateUserRoleRequest
+    >({
+      query: ({ id, role }) => ({
+        url: `${apiV1}/user/${id}/role`,
+        method: "PATCH",
+        body: { role },
+      }),
+      invalidatesTags: ["Users", "AdminMeta", "Admins", "Doctors", "Patients"],
+    }),
+    updateUserStatus: builder.mutation<
+      ApiResponse<PlatformUser>,
+      UpdateUserStatusRequest
+    >({
+      query: ({ id, status }) => ({
+        url: `${apiV1}/user/${id}/status`,
+        method: "PATCH",
+        body: { status },
+      }),
+      invalidatesTags: ["Users", "AdminMeta", "Admins", "Doctors", "Patients"],
     }),
     getAdmins: builder.query<PaginatedResult<AdminUser>, AdminQuery | void>({
       query: (query) => {
@@ -329,6 +364,7 @@ export const {
   useGetPrescriptionsQuery,
   useGetSchedulesQuery,
   useGetSpecialtiesQuery,
+  useGetUsersQuery,
   useSoftDeleteAdminMutation,
   useSoftDeleteDoctorMutation,
   useSoftDeletePatientMutation,
@@ -337,4 +373,6 @@ export const {
   useUpdatePatientMutation,
   useUpdateScheduleMutation,
   useUpdateSpecialtyMutation,
+  useUpdateUserRoleMutation,
+  useUpdateUserStatusMutation,
 } = adminDashboardApi;

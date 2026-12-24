@@ -26,18 +26,25 @@ import { LoginFormValues, loginSchema } from "@/lib/validations/auth.schema";
 import { useLoginMutation } from "@/redux/features/auth/authApi";
 import { setCredentials } from "@/redux/features/auth/authSlice";
 import { AppDispatch } from "@/redux/store";
+import { GoogleAuthButton } from "./GoogleAuthButton";
 
 function getFirstValidationError(errors: FieldErrors<LoginFormValues>) {
   const firstError = Object.values(errors).find((item) => item?.message);
   return firstError?.message ?? "Please check your email and password.";
 }
 
-export function LoginForm({ redirectTo }: { redirectTo?: string | null }) {
+export function LoginForm({
+  redirectTo,
+  initialError,
+}: {
+  redirectTo?: string | null;
+  initialError?: string | null;
+}) {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const { toast } = useToast();
   const [login, { isLoading }] = useLoginMutation();
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError ?? null);
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     mode: "onTouched",
@@ -102,6 +109,20 @@ export function LoginForm({ redirectTo }: { redirectTo?: string | null }) {
             </p>
           </div>
         ) : null}
+        <GoogleAuthButton
+          from="login"
+          redirectTo={redirectTo}
+          disabled={isLoading}
+        />
+
+        <div className="my-5 flex items-center gap-3">
+          <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+          <span className="text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            or continue with email
+          </span>
+          <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+        </div>
+
         <Form
           onSubmit={form.handleSubmit(onSubmit, onInvalid)}
           aria-label="Sign in form"

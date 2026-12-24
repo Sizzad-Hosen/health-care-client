@@ -20,6 +20,10 @@ export default async function RegisterPage({
   const redirectTo = getSafeRedirectPath(
     typeof params.redirect === "string" ? params.redirect : null,
   );
+  const oauthError =
+    typeof params.oauthError === "string" && params.oauthError.trim()
+      ? params.oauthError.trim()
+      : null;
 
   return (
     <AuthPageGuard redirectTo={redirectTo}>
@@ -29,10 +33,10 @@ export default async function RegisterPage({
         description={
           redirectTo
             ? "Create a patient account to continue your booking. You'll be returned to your selected doctor right after."
-            : "Select whether you are joining as a patient or a licensed doctor to set up your workspace."
+            : "Continue with Google as a patient, or select your role below to register with email."
         }
       >
-        <RegisterForm redirectTo={redirectTo} />
+        <RegisterForm redirectTo={redirectTo} initialError={oauthError} />
       </AuthShell>
     </AuthPageGuard>
   );

@@ -53,12 +53,39 @@ export type AdminPrescription = PrescriptionResponse & {
   appointment?: AdminAppointment;
 };
 
+export type PlatformUserRole = "ADMIN" | "DOCTOR" | "PATIENT";
+export type PlatformUserStatus = "ACTIVE" | "BLOCKED" | "DELETED";
+
+export type PlatformUser = {
+  id: string;
+  email: string;
+  role: PlatformUserRole;
+  status: PlatformUserStatus;
+  needPasswordChange?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+  admin?: AdminUser | null;
+  doctor?: AdminDoctor | null;
+  patient?: AdminPatient | null;
+};
+
+export type UpdateUserRoleRequest = {
+  id: string;
+  role: PlatformUserRole;
+};
+
+export type UpdateUserStatusRequest = {
+  id: string;
+  status: PlatformUserStatus;
+};
+
 export type AdminQuery = {
   page?: number;
   limit?: number;
   sortBy?: string;
   sortOrder?: "asc" | "desc";
   searchTerm?: string;
+  role?: string;
   gender?: string;
   specialties?: string;
   status?: string;

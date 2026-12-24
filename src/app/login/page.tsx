@@ -20,6 +20,10 @@ export default async function LoginPage({
   const redirectTo = getSafeRedirectPath(
     typeof params.redirect === "string" ? params.redirect : null,
   );
+  const oauthError =
+    typeof params.oauthError === "string" && params.oauthError.trim()
+      ? params.oauthError.trim()
+      : null;
 
   return (
     <AuthPageGuard redirectTo={redirectTo}>
@@ -29,10 +33,10 @@ export default async function LoginPage({
         description={
           redirectTo
             ? "Sign in to continue where you left off. You'll be returned to your previous page right after."
-            : "Enter your registered email and password to access your role-based healthcare workspace."
+            : "Enter your registered email and password, or continue with Google to access your workspace."
         }
       >
-        <LoginForm redirectTo={redirectTo} />
+        <LoginForm redirectTo={redirectTo} initialError={oauthError} />
       </AuthShell>
     </AuthPageGuard>
   );

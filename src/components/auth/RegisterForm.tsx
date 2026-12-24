@@ -22,6 +22,7 @@ import { PatientRegisterForm } from "./register/PatientRegisterForm";
 import { RegisterRoleSelect } from "./register/RegisterRoleSelect";
 import { RegisterRole } from "./register/types";
 import { useRegisterSubmit } from "./register/useRegisterSubmit";
+import { GoogleAuthButton } from "./GoogleAuthButton";
 
 const defaultRegisterValues: RegisterFormValues = {
   name: "",
@@ -44,9 +45,15 @@ function getFirstValidationError(errors: FieldErrors<RegisterFormValues>) {
   return firstError?.message ?? "Please complete all required fields correctly.";
 }
 
-export function RegisterForm({ redirectTo }: { redirectTo?: string | null }) {
+export function RegisterForm({
+  redirectTo,
+  initialError,
+}: {
+  redirectTo?: string | null;
+  initialError?: string | null;
+}) {
   const { toast } = useToast();
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError ?? null);
   // When the visitor arrives from a booking flow, start directly with the patient form.
   const [selectedRole, setSelectedRole] = useState<RegisterRole | null>(
     redirectTo ? "patient" : null,
@@ -128,6 +135,32 @@ export function RegisterForm({ redirectTo }: { redirectTo?: string | null }) {
             </p>
           </div>
         ) : null}
+
+        {!selectedRole && error ? (
+          <Alert
+            role="alert"
+            className="mb-5 rounded-xl border-red-200 bg-red-50 text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        ) : null}
+
+        <div className="mb-5">
+          <GoogleAuthButton
+            from="register"
+            redirectTo={redirectTo}
+            label="Continue with Google (Patient)"
+            disabled={isLoading}
+          />
+          <div className="mt-5 flex items-center gap-3">
+            <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+            <span className="text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              or register with email
+            </span>
+            <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+          </div>
+        </div>
 
         <AnimatePresence mode="wait">
           {!selectedRole ? (

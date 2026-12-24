@@ -2,7 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   authenticatedBackendRequest,
   BackendApiError,
+  getAccessToken,
+  refreshAccessToken,
 } from "@/lib/server/backend";
+import {
+  getRequiredRolesForApi,
+  verifyJwtToken,
+  verifyRole,
+} from "@/lib/server/jwt";
 
 const ALLOWED_PREFIXES = [
   "/api/v1/tasks",
@@ -26,6 +33,32 @@ type RouteContext = {
   }>;
 };
 
+async function ensureVerifiedRoleAccess(routePath: string, method: string) {
+  let token = await getAccessToken();
+
+  if (!token) {
+    token = await refreshAccessToken();
+  }
+
+  let verification = await verifyJwtToken(token);
+
+  if (!verification.valid && verification.expired) {
+    token = await refreshAccessToken();
+    verification = await verifyJwtToken(token);
+  }
+
+  if (!verification.valid) {
+    throw new BackendApiError(`Unauthorized: ${verification.reason}`, 401);
+  }
+
+  const allowedRoles = getRequiredRolesForApi(routePath, method);
+  const roleCheck = verifyRole(verification.claims, allowedRoles);
+
+  if (!roleCheck.allowed) {
+    throw new BackendApiError(roleCheck.message, roleCheck.status);
+  }
+}
+
 async function proxy(request: NextRequest, context: RouteContext) {
   const params = await context.params;
   const routePath = `/${params.path?.join("/") ?? ""}`;
@@ -45,6 +78,8 @@ async function proxy(request: NextRequest, context: RouteContext) {
         : await request.text();
 
   try {
+    await ensureVerifiedRoleAccess(routePath, request.method);
+
     const headers: HeadersInit = {};
 
     if (!isMultipart) {
